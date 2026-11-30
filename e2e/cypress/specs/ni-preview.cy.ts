@@ -9,6 +9,9 @@ const page = (number: number) => `canvas[aria-label="Instruction document page $
 // Observe a settled page continuously, with the classic scrollbars used in the
 // reported Windows video, to catch disappearing pages and width oscillation.
 function expectStablePage(number = 1) {
+  // Allow a requested viewport change to repaint once, then observe long enough
+  // to distinguish that repaint from the repeating scrollbar/render loop.
+  cy.wait(250);
   cy.get(page(number)).should('be.visible');
   cy.window()
     .then(
