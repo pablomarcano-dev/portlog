@@ -11,13 +11,15 @@ describe('Fleet Manager cancellation', () => {
       cy.visit(`/nominations/${nominationId}`);
       cy.contains('h3', 'MV E2E Nomination').should('be.visible');
       cy.contains('button', /^Cancel$/).should('not.exist');
-      cy.request({
-        method: 'POST',
-        url: `${url}/transition`,
-        headers: { Authorization: `Bearer ${Cypress.env('ACCESS_TOKEN') as string}` },
-        body: { toStatus: 'CANCELLED', reason: 'Forbidden agent attempt' },
-        failOnStatusCode: false,
-      })
+      cy.then(() =>
+        cy.request({
+          method: 'POST',
+          url: `${url}/transition`,
+          headers: { Authorization: `Bearer ${Cypress.env('ACCESS_TOKEN') as string}` },
+          body: { toStatus: 'CANCELLED', reason: 'Forbidden agent attempt' },
+          failOnStatusCode: false,
+        }),
+      )
         .its('status')
         .should('equal', 403);
 
@@ -31,10 +33,12 @@ describe('Fleet Manager cancellation', () => {
       cy.contains('button', 'Confirm Cancellation').click();
       cy.wait('@cancel').its('response.statusCode').should('equal', 201);
       cy.contains('button', /^Cancel$/).should('not.exist');
-      cy.request({
-        url,
-        headers: { Authorization: `Bearer ${Cypress.env('ACCESS_TOKEN') as string}` },
-      }).then(({ body }) => {
+      cy.then(() =>
+        cy.request({
+          url,
+          headers: { Authorization: `Bearer ${Cypress.env('ACCESS_TOKEN') as string}` },
+        }),
+      ).then(({ body }) => {
         const nomination = body as {
           status: string;
           statusHistory: { toStatus: string; reason: string }[];
