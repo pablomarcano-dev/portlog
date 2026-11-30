@@ -11,7 +11,7 @@ import { useNominationList } from '../../../features/nominations/hooks/useNomina
 
 // Statuses considered "active" — nominations the OPS team is actively working on
 // (not yet departed and not cancelled).
-const ACTIVE_STATUSES: NominationStatus[] = ['NOMINATED', 'IN_PORT'];
+const ACTIVE_STATUSES: NominationStatus[] = ['NOMINATED', 'IN_PORT', 'BERTHED'];
 
 export const Route = createFileRoute('/_protected/nominations/')({
   validateSearch: (search) => NominationListSearchSchema.parse(search),
@@ -83,7 +83,7 @@ function NominationListPage() {
 
       <Group justify="flex-end">
         <Switch
-          label="Active nominations only (Nominated + In Port)"
+          label="Active nominations only (Nominated + At Port + Berthed)"
           checked={activeOnly}
           onChange={(e) => setActiveOnly(e.currentTarget.checked)}
           size="sm"

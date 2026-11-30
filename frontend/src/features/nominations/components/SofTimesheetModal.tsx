@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { CargoEstimatesSchema } from '@portlog/schemas';
+import { CargoEstimatesFields } from './CargoEstimatesFields';
 import {
   Modal,
   Stack,
@@ -69,6 +71,8 @@ const sofEntryFormSchema = z
   });
 
 const sofFormSchema = z.object({
+  cargoEstimates: CargoEstimatesSchema,
+  estimatesVersion: z.number().int().nonnegative(),
   lastPortId: z.string().nullable(),
   nextPortId: z.string().nullable(),
   pierId: z.string().nullable(),
@@ -122,6 +126,8 @@ function splitDateTime(dt: Date): { date: Date; time: string } {
 function buildDefaultValues(data: SofTimesheetResponse | undefined): SofFormValues {
   if (!data) {
     return {
+      cargoEstimates: { etc: null, etdBerth: null, etd: null },
+      estimatesVersion: 0,
       lastPortId: null,
       nextPortId: null,
       pierId: null,
@@ -135,6 +141,8 @@ function buildDefaultValues(data: SofTimesheetResponse | undefined): SofFormValu
     };
   }
   return {
+    cargoEstimates: data.cargoEstimates,
+    estimatesVersion: data.estimatesVersion,
     lastPortId: data.lastPortId ?? null,
     nextPortId: data.nextPortId ?? null,
     pierId: data.pierId ?? null,
@@ -271,10 +279,12 @@ export function SofTimesheetModal({
   const form = useForm<SofFormValues>({
     resolver: zodResolver(sofFormSchema),
     defaultValues: buildDefaultValues(sofData),
-    values: sofData ? buildDefaultValues(sofData) : undefined,
   });
 
   const { control, register, handleSubmit, formState } = form;
+  useEffect(() => {
+    if (sofData && !formState.isDirty) form.reset(buildDefaultValues(sofData));
+  }, [sofData, form, formState.isDirty]);
 
   const { fields, append, remove, replace } = useFieldArray({ control, name: 'entries' });
 
@@ -352,6 +362,8 @@ export function SofTimesheetModal({
       })
       .filter((e): e is NonNullable<typeof e> => e !== null);
     return {
+      cargoEstimates: vals.cargoEstimates,
+      estimatesVersion: vals.estimatesVersion,
       lastPortId: vals.lastPortId ?? null,
       nextPortId: vals.nextPortId ?? null,
       pierId: vals.pierId ?? null,
@@ -449,6 +461,8 @@ export function SofTimesheetModal({
 
     saveMutation.mutate(
       {
+        cargoEstimates: vals.cargoEstimates,
+        estimatesVersion: vals.estimatesVersion,
         lastPortId: vals.lastPortId ?? null,
         nextPortId: vals.nextPortId ?? null,
         pierId: vals.pierId ?? null,
@@ -461,8 +475,8 @@ export function SofTimesheetModal({
         entries,
       },
       {
-        onSuccess: () => {
-          form.reset(vals); // clear dirty state after successful save
+        onSuccess: (saved) => {
+          form.reset(buildDefaultValues(saved));
         },
       },
     );
@@ -493,6 +507,13 @@ export function SofTimesheetModal({
         ) : (
           <form onSubmit={handleSubmit(onSubmit)}>
             <Stack gap="md">
+              <Controller
+                name="cargoEstimates"
+                control={control}
+                render={({ field }) => (
+                  <CargoEstimatesFields value={field.value} onChange={field.onChange} />
+                )}
+              />
               {/* General Info section */}
               <Text fw={600} size="sm">
                 General Info

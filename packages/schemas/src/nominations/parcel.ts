@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 // Strict schema — used for create/update validation
 export const NominationParcelSchema = z.object({
+  includeInCargoUpdate: z.boolean().optional(),
   product: z.string().min(1).max(100),
   quantity: z.coerce.number().positive(),
   unit: z.string().min(1).max(20),
@@ -20,6 +21,7 @@ export const NominationParcelSchema = z.object({
 
 // Lenient schema — used when parsing API responses (existing rows may have nulls)
 export const NominationParcelReadSchema = z.object({
+  includeInCargoUpdate: z.boolean().optional(),
   product: z.string(),
   quantity: z.coerce.number().nullable().optional(),
   unit: z.string(),

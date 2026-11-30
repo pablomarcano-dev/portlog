@@ -198,20 +198,20 @@ describe('alignCargoFigure', () => {
   });
 
   it('right-aligns a figure into the column', () => {
-    expect(alignCargoFigure(1_950_210)).toBe('  1,950,210.00');
-    expect(alignCargoFigure(29_051)).toBe('     29,051.00');
+    expect(alignCargoFigure(1_950_210)).toBe('     1,950,210');
+    expect(alignCargoFigure(29_051)).toBe('        29,051');
     expect(alignCargoFigure(1_950_210)).toHaveLength(CARGO_FIGURE_WIDTH);
     expect(alignCargoFigure(29_051)).toHaveLength(CARGO_FIGURE_WIDTH);
   });
 
-  it('keeps the grouped two-decimal form', () => {
-    expect(alignCargoFigure(1_900_000).trim()).toBe('1,900,000.00');
-    expect(alignCargoFigure(0).trim()).toBe('0.00');
+  it('keeps the grouped whole-number form', () => {
+    expect(alignCargoFigure(1_900_000).trim()).toBe('1,900,000');
+    expect(alignCargoFigure(0).trim()).toBe('0');
   });
 
   it('overflows rather than truncating an oversized figure', () => {
     // A misaligned line is cosmetic; a clipped quantity is wrong.
-    expect(alignCargoFigure(123_456_789_012).trim()).toBe('123,456,789,012.00');
+    expect(alignCargoFigure(123_456_789_012).trim()).toBe('123,456,789,012');
   });
 });
 
@@ -225,23 +225,22 @@ describe('cargoFigureLine', () => {
 
   it('writes the label column the template writes', () => {
     expect(cargoFigureLine('Quantity', 1_900_000, 'Bbls')).toBe(
-      'Quantity         :   1,900,000.00 Bbls',
+      'Quantity         :      1,900,000 Bbls',
     );
     expect(cargoFigureLine('Quantity On Board', 1_950_210, 'Bbls')).toBe(
-      'Quantity On Board:   1,950,210.00 Bbls',
+      'Quantity On Board:      1,950,210 Bbls',
     );
     // Byte-identical to the sample in backend/templates/_partials/figure_col.hbs
     expect(cargoFigureLine('Quantity On Board', 950_000, 'Bbls')).toBe(
-      'Quantity On Board:     950,000.00 Bbls',
+      'Quantity On Board:        950,000 Bbls',
     );
     expect(cargoFigureLine('Loading Rate', 25_000, 'Bbls/Hr')).toBe(
-      'Loading Rate     :      25,000.00 Bbls/Hr',
+      'Loading Rate     :         25,000 Bbls/Hr',
     );
   });
 
-  it('stacks every decimal point in the same column', () => {
-    const columns = lines.map((line) => line.indexOf('.'));
-    expect(new Set(columns).size).toBe(1);
+  it('does not print decimal suffixes', () => {
+    expect(lines.every((line) => !line.includes('.'))).toBe(true);
   });
 
   it('stacks the unit suffixes too', () => {
@@ -250,6 +249,6 @@ describe('cargoFigureLine', () => {
   });
 
   it('leaves the trailing space the template leaves when a parcel has no unit', () => {
-    expect(cargoFigureLine('Quantity', 1_900_000, '')).toBe('Quantity         :   1,900,000.00 ');
+    expect(cargoFigureLine('Quantity', 1_900_000, '')).toBe('Quantity         :      1,900,000 ');
   });
 });

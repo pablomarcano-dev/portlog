@@ -38,6 +38,8 @@ import {
   formatNominationNoticeSubject,
   isValidTransition,
   deriveNominationStatus,
+  deriveSofStatus,
+  formatCargoUpdateFigure,
   MONTH_ABBR,
   ordinalDay,
   formatNoticeDate,
@@ -63,6 +65,9 @@ import {
   type ComposeData,
   type EtaRecordSaveInput,
   type SofTimesheetInput,
+  type NominationCargoUpdateInput,
+  CargoEstimatesSchema,
+  formatCargoEstimates,
   type SendNominationEmailInput,
   NominationClientDirectoryLinkError,
   normalizeNominationClientDirectoryLinks,
@@ -327,6 +332,11 @@ export { dedupeEmails } from '../email/email-address.util.js';
 // Fetches the sent PREARRIVAL / SOF dispatches used to derive the operational
 // status (IN_PORT / FULL_AWAY). Merged into DETAIL_INCLUDE and LIST_INCLUDE.
 const STATUS_FACTS_INCLUDE = {
+  sofTimesheet: {
+    select: {
+      entries: { select: { occurredAt: true, order: true, activity: { select: { name: true } } } },
+    },
+  },
   pedr: {
     select: {
       emailDispatches: {
@@ -350,15 +360,19 @@ type StatusFacts = {
   layDaysFirst: Date | null;
   layDaysLast: Date | null;
   pedr: { emailDispatches: { subDocType: string }[] } | null;
+  sofTimesheet?: {
+    entries: { occurredAt: Date; order: number; activity: { name: string } | null }[];
+  } | null;
 };
 
 // Strips the internal `pedr` facts, replaces `status` with the derived value, and
 // attaches snOt — the canonical shape returned by every nomination read.
 function present<T extends StatusFacts>(n: T, now: Date = new Date()) {
-  const { pedr, ...rest } = n;
+  const { pedr, sofTimesheet, ...rest } = n;
   const dispatches = pedr?.emailDispatches ?? [];
   const status = deriveNominationStatus({
     cancelled: rest.status === 'CANCELLED',
+    sofEntries: sofTimesheet?.entries,
     prearrivalSent: dispatches.some((d) => d.subDocType === 'PREARRIVAL'),
     sofSent: dispatches.some((d) => d.subDocType === 'SOF'),
     layDaysFirst: rest.layDaysFirst,
@@ -398,6 +412,8 @@ function statusWhere(status: NominationStatus, now: Date): Prisma.NominationWher
       return { status: 'CANCELLED' };
     case 'FULL_AWAY':
       return { AND: [notCancelled, fullAway] };
+    case 'BERTHED':
+      return { id: { in: [] } };
     case 'IN_PORT':
       return { AND: [notCancelled, inPort, { NOT: fullAway }] };
     case 'NOMINATED':
@@ -626,7 +642,30 @@ export class NominationsService {
 
     // Status is derived (IN_PORT / FULL_AWAY are not stored), so a status filter
     // is translated into an equivalent where clause to keep pagination correct.
-    if (status) and.push(statusWhere(status, now));
+    if (status) {
+      if (status === 'CANCELLED') and.push({ status: 'CANCELLED' });
+      else {
+        // Derive before pagination; a final email alone must not override saved SOF events.
+        const timesheets = await this.prisma.sofTimesheet.findMany({
+          where: { nomination: where },
+          select: {
+            nominationId: true,
+            entries: {
+              select: { occurredAt: true, order: true, activity: { select: { name: true } } },
+            },
+          },
+        });
+        const matchingIds = timesheets
+          .filter((sof) => deriveSofStatus(sof.entries, now) === status)
+          .map((sof) => sof.nominationId);
+        and.push({
+          OR: [
+            { AND: [{ status: { not: 'CANCELLED' } }, { id: { in: matchingIds } }] },
+            { AND: [{ sofTimesheet: { is: null } }, statusWhere(status, now)] },
+          ],
+        });
+      }
+    }
     if (shipParticularId) where.shipParticularId = shipParticularId;
     if (portId) {
       and.push({
@@ -1285,7 +1324,7 @@ export class NominationsService {
         'Choose Anchor or Alongside before composing an operational update.',
       );
     }
-    const [nomination, agent] = await Promise.all([
+    const [nomination, agents] = await Promise.all([
       this.prisma.nomination.findUnique({
         where: { id: nominationId },
         select: {
@@ -1373,10 +1412,10 @@ export class NominationsService {
           },
         },
       }),
-      this.prisma.user.findUnique({
-        // HTTP and dispatch callers bind the profile to the authenticated ID.
-        // Keep email lookup for legacy internal callers only.
+      this.prisma.user.findMany({
+        // Never select an arbitrary profile from a shared mailbox.
         where: typeof sender === 'string' ? { email: sender } : { id: sender.userId },
+        take: 2,
         select: {
           email: true,
           displayName: true,
@@ -1388,6 +1427,9 @@ export class NominationsService {
       }),
     ]);
 
+    if (agents.length > 1)
+      throw new BadRequestException('Compose using a personal signed-in account.');
+    const agent = agents[0] ?? null;
     if (!nomination) throw new NotFoundException(`Nomination ${nominationId} not found.`);
     if (typeof sender !== 'string' && !agent) {
       throw new UnauthorizedException('Authenticated sender profile not found.');
@@ -1531,15 +1573,15 @@ export class NominationsService {
       parcels: (parcels as Array<Record<string, unknown>>).map((p) => ({
         cargo_grade: String(p['product'] ?? ''),
         operation: String(p['operation'] ?? ''),
-        quantity: formatCargoFigure(p['quantity'] ?? 0),
+        quantity: formatCargoUpdateFigure(p['quantity'] ?? 0),
         unit: String(p['unit'] ?? ''),
-        qty_on_board: formatCargoFigure(p['qtyOnBoard'] ?? 0),
+        qty_on_board: formatCargoUpdateFigure(p['qtyOnBoard'] ?? 0),
         // `||`, not `??` — a unit cell left on its inherited default is stored
         // as an empty string, which `??` would print as no unit at all.
         qty_on_board_unit: String(p['qtyOnBoardUnit'] || p['unit'] || ''),
-        qty_to_go: formatCargoFigure(p['qtyToGo'] ?? 0),
+        qty_to_go: formatCargoUpdateFigure(p['qtyToGo'] ?? 0),
         qty_to_go_unit: String(p['qtyToGoUnit'] || p['unit'] || ''),
-        loading_rate: formatCargoFigure(p['loadingRate'] ?? 0),
+        loading_rate: formatCargoUpdateFigure(p['loadingRate'] ?? 0),
         loading_rate_unit: resolveTransferRateUnit(
           p['loadingRateUnit'] as string | null | undefined,
           (p['qtyOnBoardUnit'] || p['unit']) as string | null | undefined,
@@ -1633,6 +1675,7 @@ export class NominationsService {
       // SOF-specific — populated below when actionType === 'SOF'.
       // statement_of_facts_log is also filled for CARGO_UPDATE, which carries the
       // same event log beneath its figures.
+      cargo_estimates: '',
       statement_of_facts_log: '',
       bl_figures_section: '',
       arrival_conditions_section: '',
@@ -1656,9 +1699,11 @@ export class NominationsService {
     // quantities on that line, which is the same enrichment the cargo update
     // already carried.
     // ---------------------------------------------------------------------------
-    const enrichesOperationWithParcels = ['CARGO_UPDATE', 'ETA_TERMINAL'].includes(
-      actionType.toUpperCase(),
-    );
+    const enrichesOperationWithParcels = [
+      'CARGO_UPDATE',
+      'ETA_TERMINAL',
+      'OPERATIONAL_UPDATE',
+    ].includes(actionType.toUpperCase());
     if (enrichesOperationWithParcels) {
       const parcelDescriptions = (parcels as Array<Record<string, unknown>>)
         .map((p) =>
@@ -1693,6 +1738,9 @@ export class NominationsService {
         },
       });
 
+      templateVars.cargo_estimates = formatCargoEstimates(
+        CargoEstimatesSchema.parse(sof?.cargoEstimates ?? {}),
+      );
       templateVars.sof_title =
         actionType.toUpperCase() === 'SOF_INTERIM'
           ? 'Interim Statement of Facts'
@@ -1965,6 +2013,45 @@ export class NominationsService {
       // block no longer sets lay_days at all.
     }
 
+    if (actionType.toUpperCase() === 'CARGO_UPDATE') {
+      const sof = await this.prisma.sofTimesheet.findUnique({
+        where: { nominationId },
+        select: { cargoEstimates: true },
+      });
+      templateVars.cargo_estimates = formatCargoEstimates(
+        CargoEstimatesSchema.parse(sof?.cargoEstimates ?? {}),
+      );
+      const selected = (nomination.parcels as Record<string, unknown>[]).filter(
+        (parcel) => parcel.includeInCargoUpdate !== false,
+      );
+      templateVars.parcels = templateVars.parcels.filter(
+        (_, index) =>
+          (nomination.parcels as Record<string, unknown>[])[index]?.includeInCargoUpdate !== false,
+      );
+      templateVars.operation = selected
+        .map((parcel) =>
+          [parcel.operation, formatCargoUpdateFigure(parcel.quantity), parcel.unit, parcel.product]
+            .filter(Boolean)
+            .join(' '),
+        )
+        .join('; ');
+    }
+
+    if (actionType.toUpperCase() === 'OPERATIONAL_UPDATE') {
+      const sof = await this.prisma.sofTimesheet.findUnique({
+        where: { nominationId },
+        include: {
+          entries: {
+            orderBy: [{ occurredAt: 'asc' }, { order: 'asc' }],
+            include: { activity: { select: { id: true, name: true } } },
+          },
+        },
+      });
+      templateVars.statement_of_facts_log = NominationsService.formatSofEventLog(
+        sof?.entries ?? [],
+      );
+    }
+
     // ---------------------------------------------------------------------------
     // Render — via EmailTemplateService, which registers the {{> signature}}
     // partial. Compiling the source here instead throws on the missing partial.
@@ -2108,6 +2195,59 @@ export class NominationsService {
   // ---------------------------------------------------------------------------
   // Parcels — persist cargo-update figures back to the nomination
   // ---------------------------------------------------------------------------
+
+  async updateCargo(nominationId: string, dto: NominationCargoUpdateInput, management = true) {
+    return this.prisma.$transaction(async (tx) => {
+      const nomination = await tx.nomination.findUniqueOrThrow({
+        where: { id: nominationId },
+        select: { parcels: true },
+      });
+      if (!management) {
+        const existing = nomination.parcels as Record<string, unknown>[];
+        if (
+          existing.length !== dto.parcels.length ||
+          existing.some((parcel, index) =>
+            ['product', 'quantity', 'unit', 'operation'].some(
+              (key) =>
+                (parcel[key] ?? null) !== (dto.parcels[index] as Record<string, unknown>)[key],
+            ),
+          )
+        ) {
+          throw new BadRequestException(
+            'Agents cannot change nominated products, quantities, units or operations.',
+          );
+        }
+      }
+      const timesheet = await tx.sofTimesheet.upsert({
+        where: { nominationId },
+        create: { nominationId },
+        update: {},
+        select: { id: true },
+      });
+      const claim = await tx.sofTimesheet.updateMany({
+        where: { id: timesheet.id, estimatesVersion: dto.estimatesVersion },
+        data: { cargoEstimates: dto.cargoEstimates, estimatesVersion: { increment: 1 } },
+      });
+      if (claim.count !== 1)
+        throw new ConflictException('Estimates changed in another window. Reload before saving.');
+      const current = nomination.parcels as Record<string, unknown>[];
+      const parcels = dto.parcels.map((parcel, index) => ({
+        ...(current[index] ?? {}),
+        ...parcel,
+      }));
+      const saved = await tx.nomination.updateMany({
+        where: { id: nominationId, updatedAt: new Date(dto.expectedUpdatedAt) },
+        data: { parcels: parcels as Prisma.InputJsonValue },
+      });
+      if (saved.count !== 1)
+        throw new ConflictException('Nomination changed in another window. Reload before saving.');
+      const refreshed = await tx.nomination.findUniqueOrThrow({
+        where: { id: nominationId },
+        select: { updatedAt: true },
+      });
+      return { estimatesVersion: dto.estimatesVersion + 1, updatedAt: refreshed.updatedAt };
+    });
+  }
 
   async updateParcels(nominationId: string, parcels: unknown[]): Promise<void> {
     await this.prisma.nomination.update({
@@ -2740,6 +2880,8 @@ export class NominationsService {
       includeBillShipFigures: true,
       includeLettersRemarks: true,
       includeSlopBunkers: true,
+      cargoEstimates: { etc: null, etdBerth: null, etd: null },
+      estimatesVersion: 0,
       entries: [],
     };
   }
@@ -2810,6 +2952,17 @@ export class NominationsService {
         },
         select: { id: true },
       });
+
+      if (dto.cargoEstimates !== undefined) {
+        if (dto.estimatesVersion === undefined)
+          throw new BadRequestException('Reload the SOF estimates before saving.');
+        const claimed = await tx.sofTimesheet.updateMany({
+          where: { id: timesheet.id, estimatesVersion: dto.estimatesVersion },
+          data: { cargoEstimates: dto.cargoEstimates, estimatesVersion: { increment: 1 } },
+        });
+        if (claimed.count !== 1)
+          throw new ConflictException('Estimates changed in another window. Reload before saving.');
+      }
 
       // Full replace of entries
       await tx.sofEntry.deleteMany({ where: { sofTimesheetId: timesheet.id } });

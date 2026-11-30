@@ -173,12 +173,14 @@ export class DispatchService {
     );
 
     // 3. Generate PDF
-    let pdfBuffer: Buffer;
+    const includeGeneratedPdf = subDocType !== 'SOF_INTERIM';
+    let pdfBuffer: Buffer | undefined;
     try {
-      pdfBuffer = await this.pdfService.renderSubDocument(
-        pdfType as PedrSubDocumentType,
-        templateData,
-      );
+      if (includeGeneratedPdf)
+        pdfBuffer = await this.pdfService.renderSubDocument(
+          pdfType as PedrSubDocumentType,
+          templateData,
+        );
     } catch (err) {
       this.logger.error({
         event: 'dispatch.pdf.error',
@@ -195,8 +197,10 @@ export class DispatchService {
     let pdfStorageKey: string | null = null;
 
     try {
-      await this.storageService.uploadFile(storageKey, pdfBuffer, 'application/pdf');
-      pdfStorageKey = storageKey;
+      if (pdfBuffer) {
+        await this.storageService.uploadFile(storageKey, pdfBuffer, 'application/pdf');
+        pdfStorageKey = storageKey;
+      }
     } catch (err) {
       this.logger.warn({
         event: 'dispatch.storage.warn',
@@ -234,7 +238,7 @@ export class DispatchService {
         subject,
         bodyHtml: emailBody,
         pdfStorageKey,
-        generatedPdfExpected: true,
+        generatedPdfExpected: includeGeneratedPdf,
         sentById: userId,
       },
     });
@@ -249,11 +253,7 @@ export class DispatchService {
         subject,
         html: emailBody,
         attachments: [
-          {
-            filename,
-            content: pdfBuffer,
-            contentType: 'application/pdf',
-          },
+          ...(pdfBuffer ? [{ filename, content: pdfBuffer, contentType: 'application/pdf' }] : []),
           ...userAttachments,
         ],
       });

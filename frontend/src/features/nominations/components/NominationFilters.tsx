@@ -10,7 +10,8 @@ import type { NominationStatus } from '@portlog/schemas';
 const STATUS_OPTIONS: Array<{ value: NominationStatus | ''; label: string }> = [
   { value: '', label: 'All statuses' },
   { value: 'NOMINATED', label: 'Nominated' },
-  { value: 'IN_PORT', label: 'In Port' },
+  { value: 'IN_PORT', label: 'At Port' },
+  { value: 'BERTHED', label: 'Berthed' },
   { value: 'FULL_AWAY', label: 'Full Away' },
   { value: 'CANCELLED', label: 'Cancelled' },
 ];

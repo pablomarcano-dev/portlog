@@ -16,7 +16,11 @@
  * subject defaults are rounded; event/body timestamps remain unchanged.
  */
 
-import { etaNoticeLabel, formatCargoFigure, roundUpdateSubjectWallTime } from '@portlog/schemas';
+import {
+  etaNoticeLabel,
+  formatCargoUpdateFigure,
+  roundUpdateSubjectWallTime,
+} from '@portlog/schemas';
 
 // ---------------------------------------------------------------------------
 // ETA notices
@@ -136,12 +140,12 @@ export function cargoUpdateSubject(
 /**
  * Width of the figure column on a cargo update, in characters.
  *
- * The figures are right-aligned into it so decimal points and thousands commas
+ * The figures are right-aligned into it so whole-number figures
  * stack under each other in the monospace body:
  *
- *     Quantity         :   1,900,000.00 Bbls
- *     Quantity On Board:     950,000.00 Bbls
- *     Loading Rate     :      25,000.00 Bbls/Hr
+ *     Quantity         :   1,900,000 Bbls
+ *     Quantity On Board:     950,000 Bbls
+ *     Loading Rate     :      25,000 Bbls/Hr
  *
  * MUST STAY IN SYNC with the same column in the backend template — the width is
  * spelled out in `backend/templates/_partials/figure_col.hbs`, which
@@ -150,7 +154,7 @@ export function cargoUpdateSubject(
  * both halves are read as one table in the same email; changing one width
  * without the other puts a step in the middle of the notice.
  *
- * 14 is wide enough for "199,000,000.00" without pushing the unit out of line.
+ * 14 is wide enough for "199,000,000" without pushing the unit out of line.
  */
 export const CARGO_FIGURE_WIDTH = 14;
 
@@ -163,13 +167,13 @@ const CARGO_LABEL_WIDTH = 17;
 /**
  * A cargo figure padded into {@link CARGO_FIGURE_WIDTH}.
  *
- * Only the alignment is added — the figure keeps the grouped, two-decimal form
+ * Only the alignment is added — the figure keeps the grouped whole-number form
  * every other notice quotes it in. A figure wider than the column overflows it
  * rather than being truncated: a misaligned line is a cosmetic fault, a clipped
  * quantity is a wrong one.
  */
 export function alignCargoFigure(value: unknown): string {
-  return formatCargoFigure(value).padStart(CARGO_FIGURE_WIDTH);
+  return formatCargoUpdateFigure(value).padStart(CARGO_FIGURE_WIDTH);
 }
 
 /**

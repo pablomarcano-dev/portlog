@@ -5,6 +5,7 @@ import { NominationStatus } from './enums.js';
 export const ALLOWED_TRANSITIONS: Record<NominationStatus, NominationStatus[]> = {
   NOMINATED: ['CANCELLED'],
   IN_PORT: ['CANCELLED'],
+  BERTHED: ['CANCELLED'],
   FULL_AWAY: ['CANCELLED'],
   CANCELLED: [], // terminal
 };

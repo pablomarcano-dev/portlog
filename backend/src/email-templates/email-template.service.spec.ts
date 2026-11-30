@@ -125,6 +125,7 @@ describe('EmailTemplateService', () => {
       vessel_name: 'M/T HAKKAISAN',
       parcels: [],
       t_etd: 'Sep-03rd, 2026 18:00',
+      cargo_estimates: 'Sep-03rd, 2026 18:00 ETD (Subject to Change)',
       statement_of_facts_log: 'THIS SOF LOG MUST NOT APPEAR',
     });
 
@@ -181,11 +182,21 @@ describe('EmailTemplateService', () => {
       oper_port: 'QA terminal',
       update_date: '24.11.2026',
       update_time: '06:05',
+      flag: 'QA flag',
+      last_port: 'QA last port',
+      next_port: 'QA next port',
+      operation: 'Load 1,000 BBLS crude',
+      lay_days: 'Nov. 30th, 2026',
+      statement_of_facts_log: 'Nov-30th, 2026 01:00 All Fast — QA comment',
     });
     expect(subject).toBe(`REF - ${label} 24.11.2026 06:10 Hrs`);
     expect(bodyText).toContain(`06:05 Hrs local time, the vessel is ${status}`);
     expect(bodyText).not.toContain('berthing schedule');
     expect(bodyText).not.toContain('Final Statement');
+    expect(bodyText).toContain('Flag: QA flag');
+    expect(bodyText).toContain('Last Port: QA last port');
+    expect(bodyText).toContain('Log-.');
+    expect(bodyText).toContain('All Fast — QA comment');
   });
 
   describe('subject header', () => {

@@ -246,7 +246,10 @@ const mockPrisma = {
   contact: { findUnique: jest.fn() },
   user: {
     findUnique: jest.fn(),
-    findMany: jest.fn().mockResolvedValue([]),
+    findMany: jest.fn(async (args) => {
+      const user = await mockPrisma.user.findUnique(args);
+      return user ? [user] : [];
+    }),
   },
   agent: {
     findMany: jest.fn().mockResolvedValue([]),
@@ -258,6 +261,7 @@ const mockPrisma = {
     update: jest.fn(),
   },
   sofTimesheet: {
+    findMany: jest.fn().mockResolvedValue([]),
     findUnique: jest.fn(),
   },
   $transaction: jest.fn(),
@@ -1350,7 +1354,9 @@ describe('NominationsService', () => {
         { where: Record<string, unknown> },
       ];
       const statusFilter = (call[0].where.AND as Array<Record<string, unknown>>)[0];
-      const fullAway = (statusFilter.AND as Array<Record<string, unknown>>)[1];
+      const legacy = (statusFilter.OR as Array<{ AND: Array<Record<string, unknown>> }>)[1]!
+        .AND[1]!;
+      const fullAway = (legacy.AND as Array<Record<string, unknown>>)[1];
       const sofSent = (fullAway.AND as Array<Record<string, unknown>>)[0] as {
         pedr: { emailDispatches: { some: Record<string, unknown> } };
       };
@@ -3047,7 +3053,10 @@ describe('NominationsService', () => {
       try {
         await service.getComposeData(NOM_ID, 'CARGO_UPDATE', 'agent@navieramar.com');
         expect(lastTemplateVars()['update_subject_stamp']).toBe('01.01.2027 00:00 Hrs');
-        expect(mockPrisma.sofTimesheet.findUnique).not.toHaveBeenCalled();
+        expect(mockPrisma.sofTimesheet.findUnique).toHaveBeenCalledWith({
+          where: { nominationId: NOM_ID },
+          select: { cargoEstimates: true },
+        });
         expect(mockPrisma.nomination.update).not.toHaveBeenCalled();
       } finally {
         jest.useRealTimers();
@@ -3058,7 +3067,10 @@ describe('NominationsService', () => {
       await service.getComposeData(NOM_ID, 'CARGO_UPDATE', 'agent@navieramar.com');
 
       expect(lastTemplateVars()['statement_of_facts_log']).toBe('');
-      expect(mockPrisma.sofTimesheet.findUnique).not.toHaveBeenCalled();
+      expect(mockPrisma.sofTimesheet.findUnique).toHaveBeenCalledWith({
+        where: { nominationId: NOM_ID },
+        select: { cargoEstimates: true },
+      });
     });
   });
 

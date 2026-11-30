@@ -120,6 +120,15 @@ export const nominationsApi = {
       ),
     ),
 
+  updateCargo: async (
+    nominationId: string,
+    body: import('@portlog/schemas').NominationCargoUpdateInput,
+  ): Promise<{ estimatesVersion: number; updatedAt: string }> =>
+    apiRequest(`/nominations/${nominationId}/cargo-update`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+
   updateParcels: async (nominationId: string, parcels: unknown[]): Promise<void> => {
     await apiRequest<unknown>(`/nominations/${nominationId}/parcels`, {
       method: 'PATCH',

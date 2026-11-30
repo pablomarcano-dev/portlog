@@ -16,6 +16,11 @@ describe('SOF dispatch content and classification', () => {
     async (subDocType) => {
       const canonical =
         'Safe Key Meeting Completed\nQty. Requested (BBLS/HR): 900\nFrom: Surveyor — To: Master — Letter < &\nFm 2026-10-26 10:00 To 2026-10-26 12:00 Awaiting';
+      const explicitAttachment = {
+        filename: 'selected.txt',
+        content: Buffer.from('user selected'),
+        contentType: 'text/plain',
+      };
       const prisma = {
         pedr: {
           findUnique: jest.fn().mockResolvedValue({
@@ -62,7 +67,7 @@ describe('SOF dispatch content and classification', () => {
           {
             provide: AttachmentsService,
             useValue: {
-              resolveForSend: jest.fn().mockResolvedValue([]),
+              resolveForSend: jest.fn().mockResolvedValue([explicitAttachment]),
               linkToEmailDispatch: jest.fn().mockResolvedValue(undefined),
             },
           },
@@ -76,21 +81,22 @@ describe('SOF dispatch content and classification', () => {
           toAddresses: ['to@example.test'],
           ccAddresses: [],
           bccAddresses: [],
-          attachmentIds: [],
+          attachmentIds: ['selected'],
         },
         'user-1',
       );
       expect(nominations.getComposeData).toHaveBeenCalledWith('nom-1', subDocType, {
         userId: 'user-1',
       });
-      expect(pdf.renderSubDocument).toHaveBeenCalledWith(
-        'SOF',
-        expect.objectContaining({
-          sofBody: canonical,
-          sofTitle:
-            subDocType === 'SOF' ? 'FINAL STATEMENT OF FACTS' : 'INTERIM STATEMENT OF FACTS',
-        }),
-      );
+      if (subDocType === 'SOF')
+        expect(pdf.renderSubDocument).toHaveBeenCalledWith(
+          'SOF',
+          expect.objectContaining({
+            sofBody: canonical,
+            sofTitle:
+              subDocType === 'SOF' ? 'FINAL STATEMENT OF FACTS' : 'INTERIM STATEMENT OF FACTS',
+          }),
+        );
       expect(prisma.emailDispatch.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ subDocType, subject: 'QA SOF', sentById: 'user-1' }),
@@ -106,6 +112,17 @@ describe('SOF dispatch content and classification', () => {
       expect(prisma.emailDispatch.count).toHaveBeenCalledWith({
         where: { pedrId: 'pedr-1', subDocType, sentAt: { not: null } },
       });
+      if (subDocType === 'SOF_INTERIM') {
+        expect(pdf.renderSubDocument).not.toHaveBeenCalled();
+        expect(email.send.mock.calls[0]![0].attachments).toEqual([explicitAttachment]);
+        expect(email.send.mock.calls[0]![0].html).toContain('Qty. Requested (BBLS/HR): 900');
+        expect(prisma.emailDispatch.create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({ generatedPdfExpected: false, pdfStorageKey: null }),
+          }),
+        );
+        return;
+      }
       const data = pdf.renderSubDocument.mock.calls[0]![1] as Record<string, unknown>;
       const html = Handlebars.compile(
         fs.readFileSync(path.join(process.cwd(), 'src/pdf/templates/sof.hbs'), 'utf8'),
