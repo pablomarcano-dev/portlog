@@ -45,10 +45,30 @@ export async function resetDb(): Promise<null> {
     bcrypt.hash('portlog_admin_dev', 10),
     bcrypt.hash('portlog_ops_dev', 10),
   ]);
+  const branch = await prisma.branch.upsert({
+    where: { code: 'E2E' },
+    update: {},
+    create: { name: 'E2E Branch', code: 'E2E' },
+  });
   await prisma.user.createMany({
     data: [
-      { email: 'admin@portlog.local', passwordHash: admHash, role: 'ADM', isActive: true },
-      { email: 'ops@portlog.local', passwordHash: opsHash, role: 'OPS', isActive: true },
+      {
+        email: 'admin@portlog.local',
+        username: 'e2e-admin',
+        displayName: 'E2E Administrator',
+        passwordHash: admHash,
+        role: 'ADM',
+        isActive: true,
+      },
+      {
+        email: 'ops@portlog.local',
+        username: 'e2e-agent',
+        displayName: 'E2E Shipping Agent',
+        passwordHash: opsHash,
+        role: 'OPS',
+        branchId: branch.id,
+        isActive: true,
+      },
     ],
   });
   return null;
@@ -168,14 +188,15 @@ export async function seedEtaRecipientFixture(): Promise<{
   // user, so look it up rather than hardcoding an id that changes every reset.
   const author = await prisma.user.findFirstOrThrow({ where: { email: 'ops@portlog.local' } });
 
-  // No branchId: a branch appends its own Cc/Bcc, which would blur the
-  // assertions without exercising anything this spec is about.
+  // The agent's branch has no mailboxes, preserving the recipient assertions
+  // while exercising the actual branch authorization used in production.
   const makeNomination = (shipParticularId: string, voyageNumber: string) =>
     prisma.nomination.create({
       data: {
         shipParticularId,
         voyageNumber,
         createdById: author.id,
+        branchId: author.branchId,
         dateNominated: new Date(),
         // Five days out, so the countdown label is in days rather than hours.
         etaDate: new Date(Date.now() + 5 * 24 * 3_600_000),

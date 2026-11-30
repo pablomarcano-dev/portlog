@@ -1,6 +1,9 @@
 services:
   nginx:
-    image: nginx:1.31.9-alpine
+    image: portlog-nginx:reviewed
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
     ports:
       - '80:80'
       - '443:443'

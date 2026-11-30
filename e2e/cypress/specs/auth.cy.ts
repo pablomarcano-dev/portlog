@@ -7,23 +7,23 @@ describe('Auth flows', () => {
   // Login
   // ---------------------------------------------------------------------------
 
-  it('OPS: correct credentials → lands on /, shell renders, email visible', () => {
+  it('OPS: correct credentials → lands on /, shell renders, personal name visible', () => {
     cy.visit('/login');
     cy.get('input[name="email"]').type(Cypress.env('OPS_EMAIL') as string);
     cy.get('input[name="password"]').type(Cypress.env('OPS_PASSWORD') as string);
     cy.get('button[type="submit"]').click();
     cy.url().should('eq', `${Cypress.config('baseUrl') as string}/`);
-    cy.contains(Cypress.env('OPS_EMAIL') as string).should('be.visible');
+    cy.get('header').contains('E2E Shipping Agent').should('be.visible');
     cy.contains('OPS').should('be.visible');
   });
 
-  it('ADM: correct credentials → lands on /, shell renders, email visible', () => {
+  it('ADM: correct credentials → lands on /, shell renders, personal name visible', () => {
     cy.visit('/login');
     cy.get('input[name="email"]').type(Cypress.env('ADM_EMAIL') as string);
     cy.get('input[name="password"]').type(Cypress.env('ADM_PASSWORD') as string);
     cy.get('button[type="submit"]').click();
     cy.url().should('eq', `${Cypress.config('baseUrl') as string}/`);
-    cy.contains(Cypress.env('ADM_EMAIL') as string).should('be.visible');
+    cy.get('header').contains('E2E Administrator').should('be.visible');
     cy.contains('ADM').should('be.visible');
   });
 
@@ -32,7 +32,7 @@ describe('Auth flows', () => {
     cy.get('input[name="email"]').type(Cypress.env('OPS_EMAIL') as string);
     cy.get('input[name="password"]').type('wrongpassword123');
     cy.get('button[type="submit"]').click();
-    cy.contains('Invalid email or password.').should('be.visible');
+    cy.contains('Invalid username, email or password.').should('be.visible');
     cy.url().should('include', '/login');
   });
 
@@ -87,6 +87,6 @@ describe('Auth flows', () => {
     cy.loginAsADM();
     cy.visit('/');
     cy.url().should('eq', `${Cypress.config('baseUrl') as string}/`);
-    cy.contains(Cypress.env('ADM_EMAIL') as string).should('be.visible');
+    cy.get('header').contains('E2E Administrator').should('be.visible');
   });
 });

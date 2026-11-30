@@ -23,7 +23,7 @@ describe('Nominations API — E2E', () => {
 
   before(() => {
     cy.resetDb();
-    cy.loginAsOPS();
+    cy.loginAsADM();
     cy.task<{ shipParticularId: string; branchId: string }>('seedNominationFixture').then((ids) => {
       shipParticularId = ids.shipParticularId;
       branchId = ids.branchId;
@@ -31,7 +31,7 @@ describe('Nominations API — E2E', () => {
   });
 
   // ── 1. POST /api/nominations → 201 ──────────────────────────────────────────
-  it('1. OPS: creates a nomination and receives 201 with snOt', () => {
+  it('1. ADM: creates a nomination and receives 201 with snOt', () => {
     cy.request({
       method: 'POST',
       url: `${API_URL}/nominations`,

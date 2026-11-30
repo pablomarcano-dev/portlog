@@ -10,6 +10,7 @@ on:
       - 'docker-compose.dev.yml'
       - 'backend/Dockerfile'
       - 'frontend/Dockerfile'
+      - 'nginx/Dockerfile'
       - 'postgres/Dockerfile'
       - 'certbot/Dockerfile'
       - 'scripts/**'
@@ -41,12 +42,13 @@ jobs:
           set -euo pipefail
           compose=$(docker compose config --no-env-resolution --no-interpolate --format json)
           edge_image=$(jq -er '.services.nginx.image' <<< "$compose")
+          edge_base=$(awk '$1 == "FROM" { image = $2 } END { print image }' nginx/Dockerfile)
           frontend_image=$(awk '$1 == "FROM" { image = $2 } END { print image }' frontend/Dockerfile)
-          if [[ "$edge_image" != "$frontend_image" ]]; then
+          if [[ "$edge_base" != "$frontend_image" ]]; then
             echo 'The public proxy and frontend must use the same Nginx image.' >&2
             exit 1
           fi
-          docker pull "$edge_image"
+          docker build --pull --file nginx/Dockerfile --tag "$edge_image" .
 
           # Nginx reads the certificate and resolves upstream names during nginx -t.
           # Use a throwaway certificate and loopback hosts on the isolated runner.
