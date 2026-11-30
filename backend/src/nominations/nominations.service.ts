@@ -2054,6 +2054,10 @@ export class NominationsService {
       templateVars.statement_of_facts_log = NominationsService.formatSofEventLog(
         sof?.entries ?? [],
       );
+      // Estimates are rendered after the actual log, never inserted as SOF events.
+      templateVars.cargo_estimates = formatCargoEstimates(
+        CargoEstimatesSchema.parse(sof?.cargoEstimates ?? {}),
+      );
     }
 
     // ---------------------------------------------------------------------------

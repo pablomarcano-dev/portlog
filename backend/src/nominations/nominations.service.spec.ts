@@ -2044,6 +2044,89 @@ describe('NominationsService', () => {
       );
       expect(data.subject).toContain('06:05 Hrs');
     });
+
+    it.each([
+      ['OPERATIONAL_UPDATE', 'ANCHOR'],
+      ['OPERATIONAL_UPDATE', 'ALONGSIDE'],
+      ['SOF', undefined],
+      ['SOF_INTERIM', undefined],
+    ] as const)(
+      'renders %s %s estimates after all actual log events without saving events',
+      async (action, mode) => {
+        const sof = {
+          entries: [
+            {
+              occurredAt: new Date('2026-11-30T10:00:00Z'),
+              activity: { name: 'Pilot On Board' },
+              comment: 'First actual event',
+            },
+            {
+              occurredAt: new Date('2026-11-30T12:00:00Z'),
+              activity: { name: 'All Fast' },
+              comment: 'Last actual event',
+            },
+          ],
+          cargoEstimates: {
+            etc: '2026-12-01T01:00',
+            etdBerth: '2026-12-01T06:00',
+            etd: '2026-12-01T12:00',
+          },
+          includeBunkersDraftParcel: false,
+          includeBillShipFigures: false,
+          includeLettersRemarks: false,
+          includeSlopBunkers: false,
+        };
+        const original = JSON.stringify(sof);
+        mockPrisma.sofTimesheet.findUnique.mockResolvedValue(sof);
+        const realTemplates = new EmailTemplateService();
+        mockEmailTemplateService.render.mockImplementation(
+          (...args: Parameters<EmailTemplateService['render']>) => realTemplates.render(...args),
+        );
+        const composed = await service.getComposeData(
+          NOM_ID,
+          action,
+          'agent@example.test',
+          mode ? { mode, at: '2026-11-30T15:00:00Z' } : {},
+        );
+        const body = composed.bodyText;
+        expect(body.indexOf('Log-.')).toBeLessThan(body.indexOf('First actual event'));
+        expect(body.indexOf('First actual event')).toBeLessThan(body.indexOf('Last actual event'));
+        expect(body.indexOf('Last actual event')).toBeLessThan(
+          body.indexOf('Dec-01st, 2026 01:00 ETC'),
+        );
+        for (const line of [
+          'Dec-01st, 2026 01:00 ETC (Subject to Change Due To Operational Rate / Stoppages)',
+          'Dec-01st, 2026 06:00 ETD From Berth (Subject to Change Due To Port Movements / Weather Conditions)',
+          'Dec-01st, 2026 12:00 ETD (Subject to Change)',
+        ])
+          expect(body.split(line)).toHaveLength(2);
+        expect(body.indexOf('12:00 ETD')).toBeLessThan(body.indexOf('Best Regards,'));
+        expect(JSON.stringify(sof)).toBe(original);
+        expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+        expect(mockPrisma.nomination.update).not.toHaveBeenCalled();
+      },
+    );
+
+    it('omits missing estimates and can render a partial estimate without actual events', async () => {
+      mockPrisma.sofTimesheet.findUnique.mockResolvedValue({
+        entries: [],
+        cargoEstimates: { etc: null, etdBerth: null, etd: '2026-12-01T12:00' },
+      });
+      const realTemplates = new EmailTemplateService();
+      mockEmailTemplateService.render.mockImplementation(
+        (...args: Parameters<EmailTemplateService['render']>) => realTemplates.render(...args),
+      );
+      const composed = await service.getComposeData(
+        NOM_ID,
+        'OPERATIONAL_UPDATE',
+        'agent@example.test',
+        { mode: 'ANCHOR', at: '2026-11-30T15:00:00Z' },
+      );
+      expect(composed.bodyText).toMatch(/Log-\.\s+Dec-01st, 2026 12:00 ETD \(Subject to Change\)/);
+      expect(composed.bodyText).not.toContain('ETD From Berth');
+      expect(composed.bodyText).not.toContain(' ETC ');
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    });
   });
 
   describe('getComposeData — recipients', () => {

@@ -11,7 +11,7 @@ Only `NOMINATED`/`CANCELLED` are ever stored in the `status` column; `IN_PORT`/`
 
 ## Scope
 
-- **Roles:** OPS, ADM (no hard delete — cancel via transition)
+- **Roles:** OPS, ADM, FLT (no hard delete — cancel via transition)
 - **Key entities:** `nominations`, `nomination_status_history` (append-only), `nomination_clients` (free-text client roster), `sales` (FKs to master-data `clients`/`services`), `sof_timesheets`/`sof_entries`
 - **External deps:** EmailService (SMTP), PEDR module (auto-created when the nomination is created), master-data (ports, branches, ship-particulars, clients, services)
 - **Spec:** [docs/SCOPE.md#03-nominations](../../../docs/SCOPE.md)
@@ -140,3 +140,9 @@ Anchor and Alongside drafts include the vessel/flag, Last/Next/Operational Port,
 Cargo Update and SOF share voyage-level ETC, ETD From Berth and ETD estimates on SofTimesheet. Values are port-local wall-clock strings; they do not rewrite actual SOF event timestamps. Explicit null clears an estimate. Both editors submit the last read estimatesVersion; stale writes return 409 and roll back. Cargo saves additionally compare the nomination updatedAt so other nomination edits cannot be silently overwritten. Cargo selection is stored per parcel and controls the message only, retaining all nominated cargoes. OPS may edit operational cargo figures/selection, while nominated product, quantity, unit and operation remain protected. Cargo messages use the approved three English maritime clauses and round quantities/rates to whole numbers for display without changing stored precision.
 
 Saved SOF events take precedence over legacy email/laydays status inference. Ordered recognized events set At Port (IN_PORT), Berthed (BERTHED) and Full Away (FULL_AWAY); both exact Sailed Full Away and Sailed Full Ahead names are accepted. Anchored catalogue variants and All Fast at are supported. Unknown/generic departures do not imply sailing. Future events wait until their timestamp; equal timestamps use saved display order. Edits/deletions recompute on read, cancellation stays terminal, and status filtering derives matches before pagination. Calls without a saved timesheet retain legacy inference; no historical event or stored status is rewritten.
+
+## November 30 — Fleet Manager cancellation and estimate placement
+
+The explicit FLT access role can cancel voyages alongside ADM; OPS remains denied through UI and direct HTTP requests. Cancellation still requires a reason and uses the existing audit/status-history transaction. Current database roles take precedence over stale JWT claims. Operational job titles do not grant access.
+
+Anchor/Alongside and the shared Interim/Final SOF template render populated ETC, ETD From Berth and ETD after the real log entries. Estimates remain saved voyage-level fields, never newly created actual SOF events; existing events and historical messages are unchanged. Cargo Update retains its existing estimate-only presentation.
