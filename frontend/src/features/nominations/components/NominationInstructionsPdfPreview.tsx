@@ -5,7 +5,9 @@ import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from 'pdfjs-d
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
 // Worker code ships with this application, never a third-party CDN.
-GlobalWorkerOptions.workerSrc = workerUrl;
+// Existing browsers may cache the former octet-stream response for this hashed
+// asset. A new URL also refreshes its MIME metadata after the server correction.
+GlobalWorkerOptions.workerSrc = `${workerUrl}?module=20261130`;
 
 export default function NominationInstructionsPdfPreview({ document }: { document: Blob }) {
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
