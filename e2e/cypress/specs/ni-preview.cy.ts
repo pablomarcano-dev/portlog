@@ -49,17 +49,15 @@ function openPreview(kind: 'operational' | 'administrative', invalid = false) {
       ? 'Nomination Instructions — SNCA-RG-AGN-001'
       : 'Nomination Instructions Administrativo — SNCA-RG-AGN-002';
   cy.task<{ nominationId: string }>('seedNiPreviewFixture').then(({ nominationId }) => {
-    cy.fixture<Buffer>(filename, null).then((body) => {
-      cy.intercept(
-        'GET',
-        `**/nominations/${nominationId}/${kind === 'administrative' ? 'administrative-' : ''}nomination-instructions.pdf`,
-        {
-          statusCode: 200,
-          headers: { 'Content-Type': 'application/pdf' },
-          body: invalid ? 'Invalid PDF fixture' : body,
-        },
-      ).as('preview');
-    });
+    cy.intercept(
+      'GET',
+      `**/nominations/${nominationId}/${kind === 'administrative' ? 'administrative-' : ''}nomination-instructions.pdf`,
+      {
+        statusCode: 200,
+        headers: { 'Content-Type': 'application/pdf' },
+        ...(invalid ? { body: 'Invalid PDF fixture' } : { fixture: `${filename},null` }),
+      },
+    ).as('preview');
     cy.visit(`/nominations/${nominationId}`);
     cy.document().then((doc) => {
       const style = doc.createElement('style');
