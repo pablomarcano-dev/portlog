@@ -3,6 +3,7 @@ import * as dotenv from 'dotenv';
 import {
   resetDb,
   seedNominationFixture,
+  seedNiPreviewFixture,
   seedEtaRecipientFixture,
   cleanupEtaRecipientFixture,
 } from './cypress/tasks/db';
@@ -31,6 +32,7 @@ export default defineConfig({
       on('task', {
         resetDb,
         seedNominationFixture,
+        seedNiPreviewFixture,
         seedEtaRecipientFixture,
         cleanupEtaRecipientFixture,
       });
