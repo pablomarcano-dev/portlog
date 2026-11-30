@@ -10,6 +10,7 @@ describe('descriptive operational positions', () => {
       expect(
         CreateUserSchema.parse({
           email: 'person@example.test',
+          username: 'person',
           password: 'long-enough',
           role: 'OPS',
           operationalRole: value,

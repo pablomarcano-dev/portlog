@@ -166,7 +166,7 @@ export async function seedEtaRecipientFixture(): Promise<{
 
   // A nomination records who raised it. resetDb runs first and recreates this
   // user, so look it up rather than hardcoding an id that changes every reset.
-  const author = await prisma.user.findUniqueOrThrow({ where: { email: 'ops@portlog.local' } });
+  const author = await prisma.user.findFirstOrThrow({ where: { email: 'ops@portlog.local' } });
 
   // No branchId: a branch appends its own Cc/Bcc, which would blur the
   // assertions without exercising anything this spec is about.

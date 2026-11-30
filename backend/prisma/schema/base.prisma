@@ -35,7 +35,7 @@ enum UserOperationalRole {
 
 model User {
   id              String               @id @default(cuid())
-  email           String               @unique
+  email           String
   username        String?              @unique
   twoFactorEnabled Boolean              @default(false)
   authVersion     Int                  @default(0)
@@ -94,6 +94,7 @@ model User {
   serviceReceiptsRecorded  ServiceRequest[]         @relation("ServiceRequestReceiptRecordedBy")
   serviceRequestDispatches ServiceRequestDispatch[] @relation("ServiceRequestDispatchSentBy")
 
+  @@index([email])
   @@index([branchId])
   @@map("users")
 }

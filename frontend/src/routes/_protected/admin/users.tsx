@@ -299,9 +299,21 @@ function CreateUserModal({ open, onClose }: { open: boolean; onClose: () => void
       form.reset();
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to create user.';
+      let msg = err instanceof Error ? err.message : 'Failed to create user.';
+      try {
+        const detail: unknown = JSON.parse(msg);
+        if (
+          detail &&
+          typeof detail === 'object' &&
+          'message' in detail &&
+          typeof detail.message === 'string'
+        )
+          msg = detail.message;
+      } catch {
+        /* Retain the readable error when the response is not JSON. */
+      }
       notifications.show({
-        message: msg.includes('409') ? 'Email or username already in use.' : msg,
+        message: msg,
         color: 'red',
       });
     }
@@ -313,6 +325,7 @@ function CreateUserModal({ open, onClose }: { open: boolean; onClose: () => void
         <Stack gap="sm">
           <TextInput
             label="Email"
+            description="May be shared by agents. Each person needs a unique username when sharing."
             placeholder="user@company.com"
             required
             error={form.formState.errors.email?.message}
@@ -320,7 +333,8 @@ function CreateUserModal({ open, onClose }: { open: boolean; onClose: () => void
           />
           <TextInput
             label="Username"
-            description="Optional personal login: 3–64 letters, numbers, dots, underscores or hyphens."
+            description="Required personal login: 3–64 letters, numbers, dots, underscores or hyphens."
+            required
             autoComplete="off"
             autoCapitalize="none"
             autoCorrect="off"
@@ -459,7 +473,7 @@ function EditUserModal({ user, onClose }: { user: AdminUser; onClose: () => void
         <Stack gap="sm">
           <TextInput
             label="Username"
-            description="Optional personal login. Existing email login remains available."
+            description="Personal login. Required for shared mailboxes; email login works only for a unique address."
             autoComplete="off"
             autoCapitalize="none"
             autoCorrect="off"

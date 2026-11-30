@@ -41,6 +41,10 @@ const mockRefreshToken = {
 const mockPrisma = {
   user: {
     findUnique: jest.fn(),
+    findMany: jest.fn(async () => {
+      const user = await mockPrisma.user.findUnique();
+      return user ? [user] : [];
+    }),
     update: jest.fn(),
   },
   branch: { findUnique: jest.fn().mockResolvedValue({ id: 'mbo' }) },
@@ -308,8 +312,16 @@ describe('session branch switching', () => {
       expect.objectContaining({ where: { username: 'jose.romero' } }),
     );
     await service.validateUser('jose@example.test', 'wrong-password');
-    expect(mockPrisma.user.findUnique).toHaveBeenLastCalledWith(
+    expect(mockPrisma.user.findMany).toHaveBeenLastCalledWith(
       expect.objectContaining({ where: { email: 'jose@example.test' } }),
     );
+  });
+  it('rejects ambiguous shared-email login instead of guessing an identity', async () => {
+    mockPrisma.user.findMany.mockResolvedValueOnce([
+      { id: 'one', isActive: true, passwordHash: 'hash-one' },
+      { id: 'two', isActive: true, passwordHash: 'hash-two' },
+    ]);
+    await expect(service.validateUser('plc@example.test', 'wrong-password')).resolves.toBeNull();
+    expect(mockUsersService.findById).not.toHaveBeenCalled();
   });
 });

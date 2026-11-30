@@ -62,10 +62,20 @@ export class AuthService {
    * Uniform behaviour: callers cannot distinguish which field was wrong.
    */
   async validateUser(email: string, password: string) {
-    const record = await this.prisma.user.findUnique({
-      where: email.includes('@') ? { email } : { username: email },
-      select: { id: true, passwordHash: true, isActive: true },
-    });
+    const identifier = email.trim().toLowerCase();
+    const records = identifier.includes('@')
+      ? await this.prisma.user.findMany({
+          where: { email: identifier },
+          take: 2,
+          select: { id: true, passwordHash: true, isActive: true },
+        })
+      : [
+          await this.prisma.user.findUnique({
+            where: { username: identifier },
+            select: { id: true, passwordHash: true, isActive: true },
+          }),
+        ];
+    const record = records.length === 1 ? records[0] : null;
 
     if (!record || !record.isActive) {
       // Still compare a dummy hash to prevent timing attacks.
@@ -359,6 +369,7 @@ export class AuthService {
       id: user.id,
       email: user.email,
       username: user.username ?? null,
+      displayName: user.displayName ?? null,
       twoFactorEnabled: user.twoFactorEnabled ?? false,
       role: user.role,
       operationalRole: user.operationalRole,

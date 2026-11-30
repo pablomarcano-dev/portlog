@@ -98,8 +98,15 @@ export function AppShell({ children }: AppShellProps) {
             {currentUser !== undefined && (
               <>
                 <BranchSelector user={currentUser} />
-                <Text size="sm" visibleFrom="lg">
-                  {currentUser.email}
+                <Text
+                  size="sm"
+                  style={{ maxWidth: 200 }}
+                  truncate
+                  title={
+                    currentUser.displayName?.trim() || currentUser.username || currentUser.email
+                  }
+                >
+                  {currentUser.displayName?.trim() || currentUser.username || currentUser.email}
                 </Text>
                 <Badge variant="light" visibleFrom="sm">
                   {currentUser.role}

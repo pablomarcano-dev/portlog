@@ -24,3 +24,9 @@ User CRUD (list, create, update, deactivate) will be added in a future story as 
 
 - Created UsersService with findByEmail, findById, findHashByEmail
 - UsersModule exports UsersService; imported by AuthModule
+
+## Shared branch mailbox accounts (November 30, 2026)
+
+Every newly created account requires a unique normalized username. `email` is a delivery address and may be shared by several agents; no plus-address alias or extra mailbox is required. A mailbox shared by two accounts cannot be used as a login identifier: users sign in with their own username and password. Unique legacy email logins continue to work. Before adding people to a legacy mailbox, assign a username to its existing account. The service rejects removing a username from an already shared mailbox account. Credentials emails identify the username; email-code challenges remain bound to the individual account and credentials.
+
+The additive release migration removes only the unique email index and replaces it with a regular email index. It does not create staff, alter passwords, grant roles, rename branches or disable two-factor authentication. Actual PLC roster-to-account mapping and staff rollout remain separate operational work.

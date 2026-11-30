@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { OptionalUsernameSchema } from '../auth/identity.js';
+import { OptionalUsernameSchema, UsernameSchema } from '../auth/identity.js';
 
 import { UserOperationalRoleSchema } from '../common/operational-positions';
 export { UserOperationalRoleSchema } from '../common/operational-positions';
@@ -34,7 +34,7 @@ export type AdminUserList = z.infer<typeof AdminUserListSchema>;
 
 export const CreateUserSchema = z.object({
   email: z.string().email('Valid email required'),
-  username: OptionalUsernameSchema.optional(),
+  username: UsernameSchema,
   displayName: z.string().optional(),
   password: z.string().min(8, 'Password must be at least 8 characters'),
   role: z.enum(['OPS', 'ADM', 'FLT']),

@@ -1,6 +1,7 @@
 /* eslint-disable no-console */
 import {
   PrismaClient,
+  Prisma,
   Role,
   NominationType,
   NominationStatus,
@@ -57,6 +58,20 @@ async function findOrCreate<T extends { id: string }>(
   return (await findFn()) ?? (await createFn());
 }
 
+async function upsertSeedUser(
+  args: Omit<Prisma.UserUpsertArgs, 'where'> & { where: { email: string } },
+) {
+  const matches = await prisma.user.findMany({ where: args.where, take: 2, select: { id: true } });
+  if (matches.length > 1)
+    throw new Error('Ambiguous seed identity; use the individual account ID.');
+  const username = args.where.email.split('@')[0]!;
+  return prisma.user.upsert({
+    ...args,
+    where: { id: matches[0]?.id ?? `seed-${username}` },
+    create: { ...args.create, username },
+  });
+}
+
 async function main(): Promise<void> {
   readFixtures(); // Validate live captures before any seed writes.
   await initMinio();
@@ -71,7 +86,7 @@ async function main(): Promise<void> {
   // ---------------------------------------------------------------------------
   // Users (10)
   // ---------------------------------------------------------------------------
-  const adminUser = await prisma.user.upsert({
+  const adminUser = await upsertSeedUser({
     where: { email: 'admin@portlog.local' },
     update: { displayName: 'Admin Portlog' },
     create: {
@@ -82,7 +97,7 @@ async function main(): Promise<void> {
       displayName: 'Admin Portlog',
     },
   });
-  const opsUser = await prisma.user.upsert({
+  const opsUser = await upsertSeedUser({
     where: { email: 'ops@portlog.local' },
     update: {
       displayName: 'Carlos Ferrer',
@@ -101,7 +116,7 @@ async function main(): Promise<void> {
       fax: '+598 2915 4401',
     },
   });
-  const user3 = await prisma.user.upsert({
+  const user3 = await upsertSeedUser({
     where: { email: 'laura.gomez@portlog.local' },
     update: {
       displayName: 'Laura Gómez',
@@ -120,7 +135,7 @@ async function main(): Promise<void> {
       fax: '+598 2915 4401',
     },
   });
-  const user4 = await prisma.user.upsert({
+  const user4 = await upsertSeedUser({
     where: { email: 'martin.silva@portlog.local' },
     update: {
       displayName: 'Martín Silva',
@@ -139,7 +154,7 @@ async function main(): Promise<void> {
       fax: '+598 473 22001',
     },
   });
-  await prisma.user.upsert({
+  await upsertSeedUser({
     where: { email: 'diego.perez@portlog.local' },
     update: {
       displayName: 'Diego Pérez',
@@ -158,7 +173,7 @@ async function main(): Promise<void> {
       fax: '+598 473 22001',
     },
   });
-  await prisma.user.upsert({
+  await upsertSeedUser({
     where: { email: 'sofia.rodriguez@portlog.local' },
     update: {
       displayName: 'Sofía Rodríguez',
@@ -177,7 +192,7 @@ async function main(): Promise<void> {
       fax: '+598 2915 4401',
     },
   });
-  await prisma.user.upsert({
+  await upsertSeedUser({
     where: { email: 'andres.fernandez@portlog.local' },
     update: { displayName: 'Andrés Fernández' },
     create: {
@@ -188,7 +203,7 @@ async function main(): Promise<void> {
       displayName: 'Andrés Fernández',
     },
   });
-  await prisma.user.upsert({
+  await upsertSeedUser({
     where: { email: 'valentina.torres@portlog.local' },
     update: {
       displayName: 'Valentina Torres',
@@ -207,7 +222,7 @@ async function main(): Promise<void> {
       fax: '+598 2915 4401',
     },
   });
-  await prisma.user.upsert({
+  await upsertSeedUser({
     where: { email: 'carlos.mendez@portlog.local' },
     update: {
       displayName: 'Carlos Méndez',
@@ -226,7 +241,7 @@ async function main(): Promise<void> {
       fax: '+598 2915 4401',
     },
   });
-  await prisma.user.upsert({
+  await upsertSeedUser({
     where: { email: 'paula.diaz@portlog.local' },
     update: {
       displayName: 'Paula Díaz',
