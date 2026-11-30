@@ -142,9 +142,9 @@ describe('Activities CRUD — E2E-S4', () => {
       // Now switch to OPS
       cy.loginAsOPS();
       cy.visit('/master-data/activities');
-      cy.contains(fix.create.name).click();
+      cy.contains('This page is available to Admin and Fleet Manager.').should('be.visible');
 
-      // Delete button must not exist in the DOM (ButtonBar conditionally renders it only for ADM)
+      // The entire catalogue is management-only, including its delete control.
       cy.get(SEL.deleteButton).should('not.exist');
     });
   });

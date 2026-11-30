@@ -190,6 +190,7 @@ describe('Cargoes CRUD', () => {
   it('OPS: Delete button is absent from the button bar', () => {
     cy.loginAsOPS();
     cy.visit('/master-data/cargoes');
+    cy.contains('This page is available to Admin and Fleet Manager.').should('be.visible');
     cy.get('button[title="Delete record"]').should('not.exist');
   });
 

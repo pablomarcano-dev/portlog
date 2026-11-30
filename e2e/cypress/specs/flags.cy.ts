@@ -99,11 +99,9 @@ describe('Flags CRUD', () => {
   // ── Create (OPS) ──────────────────────────────────────────────────────────
 
   it('OPS: cannot create a flag', () => {
+    cy.loginAsOPS();
+    cy.visit('/master-data/flags');
     cy.fixture<FlagsFixture>('flags').then(({ create }) => {
-      // Re-login as OPS
-      cy.loginAsOPS();
-      cy.visit('/master-data/flags');
-
       cy.request({
         method: 'POST',
         url: `${Cypress.env('API_URL') as string}/master-data/flags`,
@@ -130,8 +128,7 @@ describe('Flags CRUD', () => {
       cy.loginAsOPS();
       cy.visit('/master-data/flags');
 
-      // Select the flag
-      cy.contains(create.name).click();
+      cy.contains('This page is available to Admin and Fleet Manager.').should('be.visible');
 
       // Delete button must not exist (ADM-only rendering)
       cy.get('button[title="Delete record"]').should('not.exist');

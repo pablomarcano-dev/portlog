@@ -81,6 +81,7 @@ describe('Master Data navigation', () => {
   });
 
   it('tab strip shows an active tab matching the current route', () => {
+    cy.loginAsADM();
     cy.visit('/master-data/flags');
     // The active tab has aria-current="page" (set in MasterDataTabs for isActive tabs)
     cy.get('[aria-current="page"]').contains('Flags').should('be.visible');
