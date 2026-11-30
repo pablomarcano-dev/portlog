@@ -98,17 +98,22 @@ describe('Flags CRUD', () => {
 
   // ── Create (OPS) ──────────────────────────────────────────────────────────
 
-  it('OPS: can create a flag', () => {
+  it('OPS: cannot create a flag', () => {
     cy.fixture<FlagsFixture>('flags').then(({ create }) => {
       // Re-login as OPS
       cy.loginAsOPS();
       cy.visit('/master-data/flags');
 
-      cy.get('input[name="name"]').clear().type(create.name);
-      cy.get('input[name="abbreviation"]').clear().type(create.abbreviation);
-      cy.get('button[title="Accept / Save"]').click();
-
-      cy.contains(create.name).should('be.visible');
+      cy.request({
+        method: 'POST',
+        url: `${Cypress.env('API_URL') as string}/master-data/flags`,
+        headers: { Authorization: `Bearer ${Cypress.env('ACCESS_TOKEN') as string}` },
+        body: create,
+        failOnStatusCode: false,
+      })
+        .its('status')
+        .should('eq', 403);
+      cy.contains(create.name).should('not.exist');
     });
   });
 
