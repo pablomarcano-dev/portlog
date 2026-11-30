@@ -18,6 +18,10 @@ export default function NominationInstructionsPdfPreview({ document }: { documen
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
+    containerRef.current?.scrollTo({ top: 0, left: 0 });
+  }, [containerRef, document, pageNumber]);
+
+  useEffect(() => {
     let active = true;
     let task: ReturnType<typeof getDocument> | undefined;
     setPdf(null);
@@ -115,23 +119,41 @@ export default function NominationInstructionsPdfPreview({ document }: { documen
           </Button>
         </Group>
       )}
-      {error && (
-        <Alert color="red">
-          This PDF could not be displayed. Close the preview and download the Word document.
-        </Alert>
-      )}
-      {!error && rendering && (
-        <Center>
-          <Loader size="sm" aria-label="Rendering document page" />
-        </Center>
-      )}
-      <div ref={containerRef} style={{ width: '100%', minHeight: 160, overflow: 'auto' }}>
+      <div
+        ref={containerRef}
+        role="region"
+        aria-label="Instruction document preview"
+        aria-busy={rendering && !error}
+        tabIndex={0}
+        style={{
+          position: 'relative',
+          width: '100%',
+          minHeight: 160,
+          maxHeight: 'max(160px, calc(100dvh - 240px))',
+          overflow: 'auto',
+          scrollbarGutter: 'stable',
+        }}
+      >
+        {error && (
+          <Alert color="red" style={{ position: 'absolute', inset: '0 0 auto', zIndex: 1 }}>
+            This PDF could not be displayed. Close the preview and download the Word document.
+          </Alert>
+        )}
+        {!error && rendering && (
+          <Center style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 1 }}>
+            <Loader size="sm" aria-label="Rendering document page" />
+          </Center>
+        )}
         <canvas
           ref={canvasRef}
           aria-label={`Instruction document page ${pageNumber}`}
           role="img"
           style={{
-            display: error || rendering ? 'none' : 'block',
+            // Retain the page box while repainting. Removing it makes classic
+            // scrollbars disappear, changing the observed width and scheduling
+            // another repaint indefinitely on browsers with non-overlay bars.
+            display: 'block',
+            visibility: error || rendering ? 'hidden' : 'visible',
             width: '100%',
             maxWidth: 1100,
             height: 'auto',
