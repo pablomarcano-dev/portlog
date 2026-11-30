@@ -340,7 +340,10 @@ export class GroupEmailService {
       await this.prisma.emailDispatch
         .update({
           where: { id: reserved.id },
-          data: { groupDeliveryState: this.delivery.hasStarted() ? 'UNCERTAIN' : 'FAILED' },
+          data: {
+            groupDeliveryState: this.delivery.hasStarted() ? 'UNCERTAIN' : 'FAILED',
+            error: error instanceof Error ? error.message : String(error),
+          },
         })
         .catch(() => undefined);
       throw error;

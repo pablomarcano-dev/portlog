@@ -356,9 +356,11 @@ suite('Group email — isolated PostgreSQL, JSON mail and concurrent shifts', ()
     const body = { ...base, subDocType, reportKey: options.reportKey } as GroupEmailPlan;
     pdf.renderSubDocument.mockRejectedValueOnce(new Error('Synthetic PDF failure'));
     await expect(send(body)).rejects.toThrow('PDF generation failed');
-    expect(
-      (await db.emailDispatch.findFirstOrThrow({ where: { pedrId } })).groupDeliveryState,
-    ).toBe('FAILED');
+    expect(await db.emailDispatch.findFirstOrThrow({ where: { pedrId } })).toMatchObject({
+      groupDeliveryState: 'FAILED',
+      error: 'PDF generation failed',
+      sentAt: null,
+    });
     await send(body);
     expect(mail.sentEmails).toHaveLength(1);
   });
