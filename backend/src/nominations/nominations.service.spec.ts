@@ -906,7 +906,9 @@ describe('NominationsService', () => {
               slot,
               emailGroup: {
                 name: `Group ${index + 1}`,
-                members: [{ email: `group${index + 1}@example.test`, displayName: null }],
+                members: [
+                  { email: `group${index + 1}@example.test`, displayName: `Contact ${index + 1}` },
+                ],
               },
             }),
           ),
@@ -925,6 +927,38 @@ describe('NominationsService', () => {
       expect(JSON.stringify(mockNominationInstructionsDocx.render.mock.calls[0])).not.toContain(
         'private@example.test',
       );
+      expect(JSON.stringify(mockNominationInstructionsDocx.render.mock.calls[0])).not.toMatch(
+        /Contact [1-4]|&lt;|&gt;/,
+      );
+    });
+
+    it('omits display names in nomination overrides without changing stored members or routing', async () => {
+      const fixture = {
+        ...nominationInstructionsFixture(),
+        firstMessageGroup: {
+          name: 'Selected override',
+          members: [
+            { email: 'first@example.test', displayName: 'Named Person' },
+            { email: 'other@example.test', displayName: 'Other Person' },
+          ],
+        },
+        alwaysCopyGroup: {
+          name: 'Fleet group',
+          members: [{ email: 'fleet@example.test', displayName: 'Fleet Contact' }],
+        },
+      };
+      const original = JSON.stringify(fixture);
+      mockPrisma.nomination.findUnique.mockResolvedValue(fixture);
+      await service.generateNominationInstructions(NOM_ID);
+      expect(mockNominationInstructionsDocx.render).toHaveBeenCalledWith(
+        expect.objectContaining({
+          firstMessage: 'Group: Selected override\nfirst@example.test\nother@example.test',
+          ccMessage: 'Group: Fleet group\nfleet@example.test',
+        }),
+      );
+      expect(JSON.stringify(fixture)).toBe(original);
+      expect(mockPrisma.nomination.update).not.toHaveBeenCalled();
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
     });
   });
 
