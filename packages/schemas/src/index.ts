@@ -11,6 +11,7 @@ export * from './pedr/index.js';
 export * from './datalastic/index.js';
 export * from './fleet/index.js';
 export * from './dispatch/index.js';
+export * from './dispatch/group-email.js';
 export * from './sh-documents/index.js';
 export * from './branch-documents/index.js';
 export * from './attachments/index.js';

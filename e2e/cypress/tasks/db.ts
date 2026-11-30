@@ -239,3 +239,74 @@ export async function seedEtaRecipientFixture(): Promise<{
 
   return { withEmail: nomA.id, withoutEmail: nomB.id };
 }
+
+/** Synthetic mail transport only; fixtures are guarded by E2E_DATABASE_URL above. */
+export async function seedGroupDeliveryFixture() {
+  const { shipParticularId } = await seedNominationFixture();
+  const author = await prisma.user.findUniqueOrThrow({ where: { username: 'e2e-admin' } });
+  const branch = await prisma.branch.upsert({
+    where: { code: 'GROUPQA' },
+    update: {},
+    create: { code: 'GROUPQA', name: 'Group delivery QA', emails: ['institutional@example.test'] },
+  });
+  await prisma.user.update({ where: { username: 'e2e-agent' }, data: { branchId: branch.id } });
+  const groupIds: string[] = [];
+  const clientRows = [];
+  for (let i = 0; i < 4; i++) {
+    const name = ['Client', 'Operator', 'Terminal', 'Additional'][i]!;
+    const group = await prisma.emailGroup.create({
+      data: {
+        name: `QA ${name}`,
+        members: { create: [{ email: `${name.toLowerCase()}@group-qa.test`, order: 0 }] },
+      },
+    });
+    groupIds.push(group.id);
+    const client = await prisma.client.create({
+      data: {
+        name: `QA ${name}`,
+        emailGroups: {
+          create: {
+            slot: ['FIRST_MESSAGE', 'SECOND_MESSAGE', 'THIRD_MESSAGE', 'THIRD_MESSAGE'][i] as
+              | 'FIRST_MESSAGE'
+              | 'SECOND_MESSAGE'
+              | 'THIRD_MESSAGE',
+            emailGroupId: group.id,
+          },
+        },
+      },
+    });
+    clientRows.push({
+      clientId: client.id,
+      type: 'Charterer',
+      name: `QA ${name}`,
+      messageOrder: Math.min(i + 1, 3),
+      sortOrder: i,
+    });
+  }
+  const nomination = await prisma.nomination.create({
+    data: {
+      shipParticularId,
+      branchId: branch.id,
+      createdById: author.id,
+      voyageNumber: 'GROUP-DELIVERY-QA',
+      dateNominated: new Date(),
+      nominationClients: { create: clientRows },
+      pedr: { create: { createdById: author.id } },
+    },
+  });
+  const otherBranch = await prisma.branch.upsert({
+    where: { code: 'OTHERQA' },
+    update: {},
+    create: { code: 'OTHERQA', name: 'Other isolated QA branch' },
+  });
+  const foreign = await prisma.nomination.create({
+    data: {
+      shipParticularId,
+      branchId: otherBranch.id,
+      createdById: author.id,
+      voyageNumber: 'OTHER-QA',
+      dateNominated: new Date(),
+    },
+  });
+  return { nominationId: nomination.id, groupIds, foreignNominationId: foreign.id };
+}

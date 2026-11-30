@@ -1,3 +1,4 @@
+import { NominationGroupDelivery, type GroupDeliveryHandle } from './NominationGroupDelivery';
 import { SofSubjectControls } from './SofSubjectControls';
 import { SavedDocumentsPicker } from './SavedDocumentsPicker';
 import { useEffect, useState, useRef } from 'react';
@@ -80,7 +81,7 @@ const SUB_DOC_LABELS: Record<SubDocType, string> = {
 
 const composeSchema = z
   .object({
-    toAddresses: z.array(z.string()).min(1, 'At least one recipient required'),
+    toAddresses: z.array(z.string()),
     ccAddresses: z.array(z.string()).default([]),
     bccAddresses: z.array(z.string()).default([]),
     subject: z.string().min(1, 'Subject is required'),
@@ -142,11 +143,30 @@ export function EmailComposeDrawer({
     subDocType === 'CARGO_UPDATE' ||
     subDocType === 'OPERATIONAL_UPDATE';
   const isSof = subDocType === 'SOF' || subDocType === 'SOF_INTERIM';
+  const [replyToGroups, setReplyToGroups] = useState(false);
+  const [groupBusy, setGroupBusy] = useState(false);
+  const groupDelivery = useRef<GroupDeliveryHandle>(null);
+  const groupMode =
+    !!nominationId &&
+    ([
+      'OPERATIONAL_UPDATE',
+      'CARGO_UPDATE',
+      'SOF',
+      'SOF_INTERIM',
+      'ETA_TERMINAL',
+      'ETA_RECAP',
+      'NOR',
+    ].includes(subDocType) ||
+      (subDocType === 'ETA_REPLY' && replyToGroups));
+  useEffect(() => {
+    if (!opened) setReplyToGroups(false);
+  }, [opened]);
 
   const {
     register,
     handleSubmit,
     setValue,
+    setError,
     getFieldState,
     getValues,
     watch,
@@ -206,6 +226,7 @@ export function EmailComposeDrawer({
     defaultBody,
     subjectOverride,
     setValue,
+    setError,
     getFieldState,
     getValues,
   ]);
@@ -242,7 +263,8 @@ export function EmailComposeDrawer({
   const uploadsPending = fileUploadsPending || libraryPending;
 
   function handleClose() {
-    if (uploadsPending || (isNominationLevel ? nominationSend : dispatch).isPending) return;
+    if (groupBusy || uploadsPending || (isNominationLevel ? nominationSend : dispatch).isPending)
+      return;
     setAttachmentPreviewOpen(false);
     reset();
     setAttachKey((k) => k + 1);
@@ -250,7 +272,16 @@ export function EmailComposeDrawer({
   }
 
   async function onSubmit(values: ComposeForm) {
-    if (uploadsPending || (isNominationLevel ? nominationSend : dispatch).isPending) return;
+    if (groupBusy || uploadsPending || (isNominationLevel ? nominationSend : dispatch).isPending)
+      return;
+    if (groupMode) {
+      await groupDelivery.current?.send();
+      return;
+    }
+    if (!values.toAddresses.length) {
+      setError('toAddresses', { message: 'At least one recipient required' });
+      return;
+    }
     const printWindow = values.printAfterSending ? openEmailPrintWindow() : null;
     if (values.printAfterSending && !printWindow) {
       notifications.show({
@@ -340,11 +371,13 @@ export function EmailComposeDrawer({
       closeOnEscape={
         !attachmentPreviewOpen &&
         !uploadsPending &&
+        !groupBusy &&
         !(isNominationLevel ? nominationSend : dispatch).isPending
       }
       closeOnClickOutside={
         !attachmentPreviewOpen &&
         !uploadsPending &&
+        !groupBusy &&
         !(isNominationLevel ? nominationSend : dispatch).isPending
       }
       trapFocus={!attachmentPreviewOpen}
@@ -363,7 +396,7 @@ export function EmailComposeDrawer({
         </Box>
       ) : (
         <form onSubmit={(e) => void handleSubmit(onSubmit)(e)}>
-          <Stack gap="sm">
+          <Stack gap="sm" inert={groupBusy}>
             {nominationId && (subDocType === 'ETA_RECAP' || subDocType === 'PREARRIVAL') && (
               <SavedDocumentsPicker
                 key={`${attachKey}:${nominationId}:${subDocType}`}
@@ -394,58 +427,92 @@ export function EmailComposeDrawer({
               </Alert>
             )}
 
-            {/* Recipients — chips, so a whole distribution list can be pasted in
+            {subDocType === 'ETA_REPLY' && nominationId && (
+              <Checkbox
+                label="Send to assigned nomination groups instead of the captain"
+                checked={replyToGroups}
+                onChange={(e) => setReplyToGroups(e.currentTarget.checked)}
+              />
+            )}
+            {groupMode && nominationId ? (
+              <NominationGroupDelivery
+                ref={groupDelivery}
+                nominationId={nominationId}
+                opened={opened}
+                subDocType={subDocType}
+                subject={currentSubject}
+                bodyText={bodyText}
+                attachmentIds={attachmentIds}
+                sofSubjectActivityId={
+                  isSof && sofSubjectMode === 'activity' ? sofSubjectActivityId : undefined
+                }
+                extraData={
+                  subDocType === 'ETA_ETB'
+                    ? {
+                        etb: watch('etb')?.toISOString(),
+                        berthNumber: watch('berthNumber'),
+                        etcDate: watch('etcDate')?.toISOString(),
+                      }
+                    : undefined
+                }
+                onBusyChange={setGroupBusy}
+              />
+            ) : (
+              <>
+                {/* Recipients — chips, so a whole distribution list can be pasted in
                 one go (comma / semicolon / newline separated). To is sized for
                 two groups' worth of addresses. */}
-            <EmailChipsInput
-              label="To"
-              placeholder="Type or paste addresses…"
-              value={toAddresses}
-              onChange={updateToRecipients}
-              error={errors.toAddresses?.message}
-              minHeight={96}
-            />
-            <EmailChipsInput
-              label="CC"
-              placeholder="Type or paste addresses…"
-              value={ccAddresses}
-              onChange={(val) => setValue('ccAddresses', val)}
-              minHeight={64}
-            />
-            <EmailChipsInput
-              label="BCC"
-              placeholder="Type or paste addresses…"
-              value={bccAddresses}
-              onChange={(val) => setValue('bccAddresses', val)}
-              minHeight={64}
-            />
+                <EmailChipsInput
+                  label="To"
+                  placeholder="Type or paste addresses…"
+                  value={toAddresses}
+                  onChange={updateToRecipients}
+                  error={errors.toAddresses?.message}
+                  minHeight={96}
+                />
+                <EmailChipsInput
+                  label="CC"
+                  placeholder="Type or paste addresses…"
+                  value={ccAddresses}
+                  onChange={(val) => setValue('ccAddresses', val)}
+                  minHeight={64}
+                />
+                <EmailChipsInput
+                  label="BCC"
+                  placeholder="Type or paste addresses…"
+                  value={bccAddresses}
+                  onChange={(val) => setValue('bccAddresses', val)}
+                  minHeight={64}
+                />
 
-            {/* Add from group */}
-            <EmailGroupPicker
-              replyChoices={subDocType === 'ETA_REPLY'}
-              nominationOnly
-              nominationId={nominationId}
-              targets={[
-                {
-                  key: 'to',
-                  label: 'To',
-                  value: toAddresses,
-                  onChange: updateToRecipients,
-                },
-                {
-                  key: 'cc',
-                  label: 'CC',
-                  value: ccAddresses,
-                  onChange: (v) => setValue('ccAddresses', v),
-                },
-                {
-                  key: 'bcc',
-                  label: 'BCC',
-                  value: bccAddresses,
-                  onChange: (v) => setValue('bccAddresses', v),
-                },
-              ]}
-            />
+                {/* Add from group */}
+                <EmailGroupPicker
+                  replyChoices={subDocType === 'ETA_REPLY'}
+                  nominationOnly
+                  nominationId={nominationId}
+                  targets={[
+                    {
+                      key: 'to',
+                      label: 'To',
+                      value: toAddresses,
+                      onChange: updateToRecipients,
+                    },
+                    {
+                      key: 'cc',
+                      label: 'CC',
+                      value: ccAddresses,
+                      onChange: (v) => setValue('ccAddresses', v),
+                    },
+                    {
+                      key: 'bcc',
+                      label: 'BCC',
+                      value: bccAddresses,
+                      onChange: (v) => setValue('bccAddresses', v),
+                    },
+                  ]}
+                />
+              </>
+            )}
 
             {isSof && nominationId && (
               <SofSubjectControls
@@ -459,7 +526,10 @@ export function EmailComposeDrawer({
                 onNestedModalChange={setAttachmentPreviewOpen}
                 onChange={(mode, id, subject) => {
                   setValue('sofSubjectMode', mode, { shouldDirty: true });
-                  setValue('sofSubjectActivityId', id, { shouldDirty: true, shouldValidate: true });
+                  setValue('sofSubjectActivityId', id, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
                   setValue('subject', subject, { shouldDirty: true });
                 }}
               />
@@ -474,7 +544,7 @@ export function EmailComposeDrawer({
 
             {/* Body */}
             <Textarea
-              label="Body"
+              label={groupMode ? 'Shared body — visible to every selected group' : 'Body'}
               value={bodyText}
               onChange={(e) => setValue('bodyText', e.currentTarget.value)}
               minRows={16}
@@ -621,18 +691,20 @@ export function EmailComposeDrawer({
               </Alert>
             )}
 
-            <Controller
-              name="printAfterSending"
-              control={control}
-              render={({ field }) => (
-                <Checkbox
-                  label="Print / save as PDF after sending"
-                  description="After successful sending, choose Save as PDF in the print dialog and select the vessel’s outgoing folder."
-                  checked={field.value}
-                  onChange={(event) => field.onChange(event.currentTarget.checked)}
-                />
-              )}
-            />
+            {!groupMode && (
+              <Controller
+                name="printAfterSending"
+                control={control}
+                render={({ field }) => (
+                  <Checkbox
+                    label="Print / save as PDF after sending"
+                    description="After successful sending, choose Save as PDF in the print dialog and select the vessel’s outgoing folder."
+                    checked={field.value}
+                    onChange={(event) => field.onChange(event.currentTarget.checked)}
+                  />
+                )}
+              />
+            )}
 
             {/* Actions */}
             <Group justify="flex-end" mt="sm">
@@ -650,7 +722,7 @@ export function EmailComposeDrawer({
               </Button>
               <Button
                 type="submit"
-                loading={(isNominationLevel ? nominationSend : dispatch).isPending}
+                loading={groupBusy || (isNominationLevel ? nominationSend : dispatch).isPending}
                 disabled={
                   uploadsPending ||
                   (subDocType === 'CARGO_UPDATE' &&
@@ -658,7 +730,7 @@ export function EmailComposeDrawer({
                     (blQuantity == null || !blDate))
                 }
               >
-                Send
+                {groupMode ? 'Send to selected groups' : 'Send'}
               </Button>
             </Group>
           </Stack>

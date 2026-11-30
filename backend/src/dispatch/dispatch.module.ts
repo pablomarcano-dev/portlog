@@ -1,4 +1,6 @@
 import { NominationsModule } from '../nominations/nominations.module.js';
+import { GroupEmailController } from './group-email.controller.js';
+import { GroupEmailService } from './group-email.service.js';
 import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
 import { DispatchController } from './dispatch.controller.js';
@@ -20,8 +22,8 @@ import { AttachmentsModule } from '../attachments/attachments.module.js';
     StorageModule,
     AttachmentsModule,
   ],
-  controllers: [DispatchController],
-  providers: [DispatchService, EtaAlertCron],
+  controllers: [DispatchController, GroupEmailController],
+  providers: [DispatchService, EtaAlertCron, GroupEmailService],
   exports: [DispatchService],
 })
 export class DispatchModule {}
