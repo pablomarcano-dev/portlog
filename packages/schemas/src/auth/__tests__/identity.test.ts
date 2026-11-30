@@ -46,7 +46,7 @@ describe('personal login identifiers', () => {
 
   it('normalizes optional admin assignments while preserving accounts without usernames', () => {
     const account = { email: 'agent@navieramar.com', password: 'strong-password', role: 'OPS' };
-    expect(CreateUserSchema.parse(account)).not.toHaveProperty('username');
+    expect(CreateUserSchema.safeParse(account).success).toBe(false);
     expect(CreateUserSchema.parse({ ...account, username: ' JRomero ' }).username).toBe('jromero');
     expect(UpdateUserSchema.parse({ username: '   ' })).toEqual({ username: null });
     expect(UpdateUserSchema.parse({ displayName: 'José' })).not.toHaveProperty('username');

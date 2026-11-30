@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CargoEstimatesSchema } from './cargo-estimates.js';
 
 // ---------------------------------------------------------------------------
 // SofEntryInput — a single activity row in the SOF timesheet
@@ -125,6 +126,8 @@ export const SofBunkersReceivedDataSchema = z.object({
 export type SofBunkersReceivedData = z.infer<typeof SofBunkersReceivedDataSchema>;
 
 export const SofTimesheetInputSchema = z.object({
+  cargoEstimates: CargoEstimatesSchema.optional(),
+  estimatesVersion: z.number().int().nonnegative().optional(),
   lastPortId: z.string().nullable().optional(),
   nextPortId: z.string().nullable().optional(),
   pierId: z.string().nullable().optional(),
@@ -169,6 +172,8 @@ export const SofEntryResponseSchema = z.object({
 export type SofEntryResponse = z.infer<typeof SofEntryResponseSchema>;
 
 export const SofTimesheetResponseSchema = z.object({
+  cargoEstimates: CargoEstimatesSchema.default({ etc: null, etdBerth: null, etd: null }),
+  estimatesVersion: z.number().int().nonnegative().default(0),
   id: z.string().optional(), // absent when prefilled default (not yet saved)
   nominationId: z.string().optional(),
   lastPortId: z.string().nullable(),

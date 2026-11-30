@@ -10,8 +10,8 @@
  *   - Logout clears session and redirects to /login
  */
 
-const OPS_EMAIL = 'ops@portlog.local';
-const ADM_EMAIL = 'admin@portlog.local';
+const OPS_NAME = 'E2E Shipping Agent';
+const ADM_NAME = 'E2E Administrator';
 
 // Current master-data catalog; party roles now live in Clients.
 const MASTER_DATA_TAB_LABELS = [
@@ -50,8 +50,8 @@ describe('Authenticated shell renders', () => {
     cy.get('header').should('exist');
   });
 
-  it('displays the logged-in OPS user email in the header', () => {
-    cy.get('header').contains(OPS_EMAIL).should('be.visible');
+  it('displays the logged-in OPS personal name in the header', () => {
+    cy.get('header').contains(OPS_NAME).should('be.visible');
   });
 
   it('shows the OPS role badge in the header', () => {
@@ -63,23 +63,25 @@ describe('Authenticated shell renders', () => {
     // Override the beforeEach login with an ADM login
     cy.loginAsADM();
     cy.visit('/');
-    cy.get('header').contains(ADM_EMAIL).should('be.visible');
+    cy.get('header').contains(ADM_NAME).should('be.visible');
     cy.get('header').contains('ADM').should('be.visible');
   });
 });
 
 describe('Master Data navigation', () => {
   it('navigates to /master-data and renders the tab strip', () => {
+    cy.loginAsADM();
     cy.visit('/master-data/flags');
     cy.url().should('include', '/master-data');
 
-    // All 10 tab labels should be visible in the tab strip (MasterDataTabs.tsx)
+    // Management sees the complete catalogue; OPS does not see Clients.
     MASTER_DATA_TAB_LABELS.forEach((label) => {
       cy.contains('button', label).scrollIntoView().should('be.visible');
     });
   });
 
   it('tab strip shows an active tab matching the current route', () => {
+    cy.loginAsADM();
     cy.visit('/master-data/flags');
     // The active tab has aria-current="page" (set in MasterDataTabs for isActive tabs)
     cy.get('[aria-current="page"]').contains('Flags').should('be.visible');

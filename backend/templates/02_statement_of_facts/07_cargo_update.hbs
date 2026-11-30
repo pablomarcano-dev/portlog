@@ -13,7 +13,7 @@ Laydays  : {{lay_days}}
 ------------------------------------------------------
 {{!--
   Figures right-aligned in a 14-character column (see _partials/figure_col.hbs)
-  so the decimal points stack in the monospace <pre> the notice is read in.
+  so the rounded whole-number figures align in the monospace <pre> the notice is read in.
 
   MUST STAY IN SYNC with the frontend: CargoUpdateModal builds this identical
   block from the figures typed into its dialog and splices it in over the one
@@ -27,12 +27,9 @@ Quantity To Go   : {{> figure_col value=qty_to_go}} {{qty_to_go_unit}}
 Loading Rate     : {{> figure_col value=loading_rate}} {{loading_rate_unit}}
 ------------------------------------------------------
 
-{{t_etc}} ETC
+
 {{/each}}
-{{#if t_etd_berth}}
-{{t_etd_berth}} ETD From Berth
-{{/if}}
-{{t_etd}} ETD
+{{cargo_estimates}}
 
 Remarks:
 We will keep you duly posted.

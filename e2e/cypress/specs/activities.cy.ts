@@ -111,16 +111,23 @@ describe('Activities CRUD — E2E-S4', () => {
     });
   });
 
-  // ── 7. OPS: Create → succeeds ──────────────────────────────────────────────────
-  it('7. OPS: can create an activity', () => {
+  // ── 7. OPS: catalogue creation is management-only ─────────────────────────────
+  it('7. OPS: cannot create an activity', () => {
     // Re-login as OPS (resetDb already ran in beforeEach as ADM, this visit is a fresh state)
     cy.loginAsOPS();
     cy.visit('/master-data/activities');
 
     cy.fixture('activities').then((fix: { create: { name: string }; update: { name: string } }) => {
-      cy.get(SEL.nameInput).clear().type(fix.create.name);
-      cy.get(SEL.acceptButton).click();
-      cy.contains(fix.create.name).should('be.visible');
+      cy.request({
+        method: 'POST',
+        url: `${API_URL}/master-data/activities`,
+        headers: { Authorization: `Bearer ${Cypress.env('ACCESS_TOKEN') as string}` },
+        body: fix.create,
+        failOnStatusCode: false,
+      })
+        .its('status')
+        .should('eq', 403);
+      cy.contains(fix.create.name).should('not.exist');
     });
   });
 
@@ -135,9 +142,9 @@ describe('Activities CRUD — E2E-S4', () => {
       // Now switch to OPS
       cy.loginAsOPS();
       cy.visit('/master-data/activities');
-      cy.contains(fix.create.name).click();
+      cy.contains('This page is available to Admin and Fleet Manager.').should('be.visible');
 
-      // Delete button must not exist in the DOM (ButtonBar conditionally renders it only for ADM)
+      // The entire catalogue is management-only, including its delete control.
       cy.get(SEL.deleteButton).should('not.exist');
     });
   });

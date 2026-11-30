@@ -21,6 +21,7 @@ export const CurrentUserSchema = z.object({
   id: z.string(),
   email: z.string().email(),
   username: z.string().nullable().optional(),
+  displayName: z.string().nullable().default(null),
   role: RoleSchema,
   operationalRole: UserOperationalRoleSchema.nullable().default(null),
   isActive: z.boolean(),

@@ -246,7 +246,10 @@ const mockPrisma = {
   contact: { findUnique: jest.fn() },
   user: {
     findUnique: jest.fn(),
-    findMany: jest.fn().mockResolvedValue([]),
+    findMany: jest.fn(async (args) => {
+      const user = await mockPrisma.user.findUnique(args);
+      return user ? [user] : [];
+    }),
   },
   agent: {
     findMany: jest.fn().mockResolvedValue([]),
@@ -258,6 +261,7 @@ const mockPrisma = {
     update: jest.fn(),
   },
   sofTimesheet: {
+    findMany: jest.fn().mockResolvedValue([]),
     findUnique: jest.fn(),
   },
   $transaction: jest.fn(),
@@ -1350,7 +1354,9 @@ describe('NominationsService', () => {
         { where: Record<string, unknown> },
       ];
       const statusFilter = (call[0].where.AND as Array<Record<string, unknown>>)[0];
-      const fullAway = (statusFilter.AND as Array<Record<string, unknown>>)[1];
+      const legacy = (statusFilter.OR as Array<{ AND: Array<Record<string, unknown>> }>)[1]!
+        .AND[1]!;
+      const fullAway = (legacy.AND as Array<Record<string, unknown>>)[1];
       const sofSent = (fullAway.AND as Array<Record<string, unknown>>)[0] as {
         pedr: { emailDispatches: { some: Record<string, unknown> } };
       };
@@ -1914,6 +1920,61 @@ describe('NominationsService', () => {
       expect(data.bodyText).toContain('✉️ one@example.test');
       expect(data.bodyText).not.toContain('old-shared@example.test');
     });
+
+    it.each(['PLC', 'PLC.'])(
+      'changes only the personal name in the approved %s signature',
+      async (code) => {
+        mockPrisma.nomination.findUnique.mockResolvedValue(
+          composeNomination({
+            branch: {
+              ...BRANCH_FIXTURE,
+              code,
+              emails: ['plc@navieramar.com', 'plcmgr@navieramar.com', 'cc-only@example.test'],
+              address: 'Unapproved address',
+              mobile24h: 'Unapproved phone',
+            },
+          }),
+        );
+        const controller = new NominationsController(service);
+        const one = await controller.getComposeData(
+          NOM_ID,
+          'ETA_TERMINAL',
+          {},
+          request('agent-one'),
+        );
+        const two = await controller.getComposeData(
+          NOM_ID,
+          'ETA_TERMINAL',
+          {},
+          request('agent-two'),
+        );
+        const signature = (text: string) => text.slice(text.indexOf('BEST REGARDS'));
+        const first = signature(one.bodyText);
+        const second = signature(two.bodyText);
+        expect(first).toContain('Agent One\nAGENT\nSERVICIOS NAVIERAMAR, C.A. (As Agents Only)');
+        expect(first).toContain('Puerto La Cruz and Jose Branch Office');
+        expect(first).toContain(
+          'Covering/Attending: Pequiven, TAECJAA, Jose Petrochemical, Jose Cryogenic Terminal, Guaraguao, Pertigalete, and BOLIPUERTOS Guanta.',
+        );
+        expect(first).toContain(
+          'Address: Avenida Alberto Ravell, Edif. Cámara de Comercio, Piso 6.\nPuerto La Cruz, Edo. Anzoátegui, Venezuela.',
+        );
+        expect(first).toContain('Mobile 24 hrs: +58- 414.2260701');
+        expect(first).toContain('Email: plc@navieramar.com, plcmgr@navieramar.com');
+        expect(first.replace('Agent One', '<name>')).toBe(second.replace('Agent Two', '<name>'));
+        for (const value of [
+          'Shipping Agent',
+          'Supervisor',
+          '+58 111',
+          '+58 221',
+          'Unapproved',
+          'cc-only@example.test',
+        ]) {
+          expect(first).not.toContain(value);
+        }
+        expect(one.ccAddresses).toContain('cc-only@example.test');
+      },
+    );
 
     it('refuses an absent authenticated profile instead of attributing it to the token email', async () => {
       const controller = new NominationsController(service);
@@ -3047,7 +3108,10 @@ describe('NominationsService', () => {
       try {
         await service.getComposeData(NOM_ID, 'CARGO_UPDATE', 'agent@navieramar.com');
         expect(lastTemplateVars()['update_subject_stamp']).toBe('01.01.2027 00:00 Hrs');
-        expect(mockPrisma.sofTimesheet.findUnique).not.toHaveBeenCalled();
+        expect(mockPrisma.sofTimesheet.findUnique).toHaveBeenCalledWith({
+          where: { nominationId: NOM_ID },
+          select: { cargoEstimates: true },
+        });
         expect(mockPrisma.nomination.update).not.toHaveBeenCalled();
       } finally {
         jest.useRealTimers();
@@ -3058,7 +3122,10 @@ describe('NominationsService', () => {
       await service.getComposeData(NOM_ID, 'CARGO_UPDATE', 'agent@navieramar.com');
 
       expect(lastTemplateVars()['statement_of_facts_log']).toBe('');
-      expect(mockPrisma.sofTimesheet.findUnique).not.toHaveBeenCalled();
+      expect(mockPrisma.sofTimesheet.findUnique).toHaveBeenCalledWith({
+        where: { nominationId: NOM_ID },
+        select: { cargoEstimates: true },
+      });
     });
   });
 

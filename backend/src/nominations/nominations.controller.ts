@@ -29,6 +29,8 @@ import {
   NominationListQuerySchema,
   etaRecordSaveSchema,
   SofTimesheetInputSchema,
+  NominationCargoUpdateInputSchema,
+  type NominationCargoUpdateInput,
   sendNominationEmailSchema,
   sendEmailReceiptQuerySchema,
   NominationMessageSourceSchema,
@@ -117,6 +119,16 @@ export class NominationsController {
     @Req() req: { user: RequestUser },
   ) {
     return this.svc.getComposeData(id, actionType, { userId: req.user.sub }, options);
+  }
+
+  @Patch(':id/cargo-update')
+  @Roles('OPS', 'ADM', 'FLT')
+  updateCargo(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(NominationCargoUpdateInputSchema)) body: NominationCargoUpdateInput,
+    @Req() req: { user: RequestUser },
+  ) {
+    return this.svc.updateCargo(id, body, req.user.role !== 'OPS');
   }
 
   @Patch(':id/parcels')

@@ -6,6 +6,18 @@
   Lines whose value is empty are dropped rather than rendered as a bare label,
   so a branch or user with incomplete master data still produces a clean block.
 --}}
+{{#if institutional_plc_signature}}
+BEST REGARDS
+{{agent_name}}
+AGENT
+SERVICIOS NAVIERAMAR, C.A. (As Agents Only)
+Puerto La Cruz and Jose Branch Office
+Covering/Attending: Pequiven, TAECJAA, Jose Petrochemical, Jose Cryogenic Terminal, Guaraguao, Pertigalete, and BOLIPUERTOS Guanta.
+Address: Avenida Alberto Ravell, Edif. Cámara de Comercio, Piso 6.
+Puerto La Cruz, Edo. Anzoátegui, Venezuela.
+Mobile 24 hrs: +58- 414.2260701
+Email: plc@navieramar.com, plcmgr@navieramar.com
+{{else}}
 Best Regards,
 
 {{agent_name}}
@@ -23,3 +35,4 @@ OPERATIONAL MATTERS: {{agent_email}} | {{company_website}}
 ✓ 30 Years of Excellence | © {{current_year}} Servicios Navieramar
 
 The content of this email is confidential and intended for the recipient specified in the message only. It is strictly forbidden to share any part of this message with any third party, without the written consent of the sender. If you received this message by mistake, please reply to this message and follow with its deletion, so that we can ensure such a mistake does not occur in the future.
+{{/if}}

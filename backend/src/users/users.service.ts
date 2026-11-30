@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import type { UserOperationalRole } from '@portlog/schemas';
 import {
   Injectable,
@@ -98,10 +99,12 @@ export class UsersService {
   ) {}
 
   async findByEmail(email: string): Promise<SafeUser | null> {
-    return this.prisma.user.findUnique({
-      where: { email },
+    const users = await this.prisma.user.findMany({
+      where: { email: email.trim().toLowerCase() },
+      take: 2,
       select: SAFE_USER_SELECT,
     });
+    return users.length === 1 ? users[0]! : null;
   }
 
   async findById(id: string): Promise<SafeUser | null> {
@@ -116,10 +119,12 @@ export class UsersService {
    * Must NEVER be exposed via an API response.
    */
   async findHashByEmail(email: string): Promise<{ id: string; passwordHash: string } | null> {
-    return this.prisma.user.findUnique({
-      where: { email },
+    const users = await this.prisma.user.findMany({
+      where: { email: email.trim().toLowerCase() },
+      take: 2,
       select: { id: true, passwordHash: true },
     });
+    return users.length === 1 ? users[0]! : null;
   }
 
   // ── Admin operations ──────────────────────────────────────────────────────
@@ -142,10 +147,17 @@ export class UsersService {
 
   async create(dto: CreateUserDto): Promise<SafeUser> {
     const email = dto.email.toLowerCase().trim();
+    if (!dto.username?.trim())
+      throw new BadRequestException('A personal username is required for new accounts.');
 
-    const existing = await this.prisma.user.findUnique({ where: { email } });
-    if (existing) {
-      throw new ConflictException('A user with this email already exists.');
+    const existing = await this.prisma.user.findMany({
+      where: { email },
+      select: { id: true, username: true },
+    });
+    if (existing.length && (!dto.username || existing.some((user) => !user.username))) {
+      throw new ConflictException(
+        'Shared email accounts require a unique username for every person. Assign a username to the existing account first.',
+      );
     }
 
     if (dto.username) {
@@ -158,21 +170,28 @@ export class UsersService {
     await this.validateBranches(dto.branchId ?? null, dto.branchIds);
     const passwordHash = await bcrypt.hash(dto.password, 12);
 
-    return this.prisma.user.create({
-      data: {
-        email,
-        username: dto.username?.trim().toLowerCase() || null,
-        branchAssignments: dto.branchIds
-          ? { create: [...new Set(dto.branchIds)].map((branchId) => ({ branchId })) }
-          : undefined,
-        displayName: dto.displayName ?? null,
-        passwordHash,
-        role: dto.role,
-        operationalRole: dto.operationalRole ?? null,
-        branchId: dto.branchId ?? null,
-      },
-      select: SAFE_USER_SELECT,
-    });
+    try {
+      return await this.prisma.user.create({
+        data: {
+          email,
+          username: dto.username?.trim().toLowerCase() || null,
+          branchAssignments: dto.branchIds
+            ? { create: [...new Set(dto.branchIds)].map((branchId) => ({ branchId })) }
+            : undefined,
+          displayName: dto.displayName ?? null,
+          passwordHash,
+          role: dto.role,
+          operationalRole: dto.operationalRole ?? null,
+          branchId: dto.branchId ?? null,
+        },
+        select: SAFE_USER_SELECT,
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException('A user with this username already exists.');
+      }
+      throw error;
+    }
   }
 
   async update(id: string, dto: UpdateUserDto): Promise<SafeUser> {
@@ -184,6 +203,13 @@ export class UsersService {
       });
       if (duplicate && duplicate.id !== id)
         throw new ConflictException('A user with this username already exists.');
+    }
+    if (dto.username !== undefined && !dto.username?.trim()) {
+      const shared = await this.prisma.user.count({ where: { email: existing.email } });
+      if (shared > 1)
+        throw new BadRequestException(
+          'A shared-mailbox account must retain its personal username.',
+        );
     }
     const primary = dto.branchId !== undefined ? dto.branchId : existing.branchId;
     await this.validateBranches(primary, dto.branchIds);
@@ -270,7 +296,7 @@ export class UsersService {
     await this.emailService.send({
       to: [user.email],
       subject: 'Your Portlog credentials',
-      html: credentialsEmailHtml(user.email, tempPassword),
+      html: credentialsEmailHtml(user.username || user.email, tempPassword),
     });
   }
 
@@ -301,15 +327,15 @@ export class UsersService {
   }
 }
 
-function credentialsEmailHtml(email: string, password: string): string {
+function credentialsEmailHtml(identifier: string, password: string): string {
   return `
     <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
       <h2 style="color: #1c7ed6;">Portlog — Your login credentials</h2>
       <p>Your account has been set up. Use the details below to log in:</p>
       <table style="border-collapse: collapse; width: 100%;">
         <tr>
-          <td style="padding: 8px; font-weight: bold; color: #555;">Email</td>
-          <td style="padding: 8px;">${email}</td>
+          <td style="padding: 8px; font-weight: bold; color: #555;">Username or email</td>
+          <td style="padding: 8px;">${identifier.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c)}</td>
         </tr>
         <tr style="background: #f8f9fa;">
           <td style="padding: 8px; font-weight: bold; color: #555;">Temporary password</td>

@@ -59,12 +59,22 @@ export default function NominationInstructionsPdfPreview({ document }: { documen
         const scaled = page.getViewport({
           scale: (Math.min(rect.width, 1100) / viewport.width) * pixelRatio,
         });
-        canvas.width = Math.ceil(scaled.width);
-        canvas.height = Math.ceil(scaled.height);
-        const context = canvas.getContext('2d');
+        const renderCanvas = window.document.createElement('canvas');
+        renderCanvas.width = Math.ceil(scaled.width);
+        renderCanvas.height = Math.ceil(scaled.height);
+        const context = renderCanvas.getContext('2d');
         if (!context) throw new Error('Canvas is unavailable');
-        renderTask = page.render({ canvas, canvasContext: context, viewport: scaled });
-        return renderTask.promise;
+        renderTask = page.render({
+          canvas: renderCanvas,
+          canvasContext: context,
+          viewport: scaled,
+        });
+        return renderTask.promise.then(() => {
+          if (!active) return;
+          canvas.width = renderCanvas.width;
+          canvas.height = renderCanvas.height;
+          canvas.getContext('2d')?.drawImage(renderCanvas, 0, 0);
+        });
       })
       .then(() => {
         if (active) setRendering(false);

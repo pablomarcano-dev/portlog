@@ -4,13 +4,15 @@ import type { NominationStatus } from '@portlog/schemas';
 const STATUS_COLORS: Record<NominationStatus, string> = {
   NOMINATED: 'blue',
   IN_PORT: 'teal',
+  BERTHED: 'cyan',
   FULL_AWAY: 'green',
   CANCELLED: 'red',
 };
 
 const STATUS_LABELS: Record<NominationStatus, string> = {
   NOMINATED: 'Nominated',
-  IN_PORT: 'In Port',
+  IN_PORT: 'At Port',
+  BERTHED: 'Berthed',
   FULL_AWAY: 'Full Away',
   CANCELLED: 'Cancelled',
 };

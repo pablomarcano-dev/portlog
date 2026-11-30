@@ -275,6 +275,8 @@ model SofTimesheet {
   pier                      Pier?      @relation("SofTimesheetPier", fields: [pierId], references: [id], onDelete: Restrict)
   captain                   String?
   mobileOnBoard             String?
+  cargoEstimates            Json       @default("{}")
+  estimatesVersion          Int        @default(0)
   // Sub-modal JSON blobs — one per support dialog
   bunkersData               Json?
   draftData                 Json?

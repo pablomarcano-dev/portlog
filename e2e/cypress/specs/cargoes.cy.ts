@@ -163,18 +163,24 @@ describe('Cargoes CRUD', () => {
   });
 
   // -------------------------------------------------------------------------
-  // 6. OPS: fill form and Save → succeeds (OPS can create)
+  // 6. OPS: catalogue creation is management-only
   // -------------------------------------------------------------------------
-  it('OPS: can create a cargo successfully', () => {
+  it('OPS: cannot create a cargo', () => {
     // Re-login as OPS (beforeEach logged in as ADM)
     cy.loginAsOPS();
     cy.visit('/master-data/cargoes');
 
     cy.fixture<CargoFixture>('cargoes').then(({ create }) => {
-      cy.get('input[placeholder="e.g. Crude Oil"]').clear().type(create.name);
-      selectMantineOption('BBL Unit', 'BBL — Barrels');
-      cy.get('button[title="Accept / Save"]').click();
-      cy.contains(create.name).should('be.visible');
+      cy.request({
+        method: 'POST',
+        url: `${Cypress.env('API_URL') as string}/master-data/cargoes`,
+        headers: { Authorization: `Bearer ${Cypress.env('ACCESS_TOKEN') as string}` },
+        body: create,
+        failOnStatusCode: false,
+      })
+        .its('status')
+        .should('eq', 403);
+      cy.contains(create.name).should('not.exist');
     });
   });
 
@@ -184,6 +190,7 @@ describe('Cargoes CRUD', () => {
   it('OPS: Delete button is absent from the button bar', () => {
     cy.loginAsOPS();
     cy.visit('/master-data/cargoes');
+    cy.contains('This page is available to Admin and Fleet Manager.').should('be.visible');
     cy.get('button[title="Delete record"]').should('not.exist');
   });
 

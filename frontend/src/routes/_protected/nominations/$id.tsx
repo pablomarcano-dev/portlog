@@ -38,6 +38,7 @@ export const Route = createFileRoute('/_protected/nominations/$id')({
 const STATUS_COLORS: Record<NominationStatus, string> = {
   NOMINATED: 'blue',
   IN_PORT: 'teal',
+  BERTHED: 'cyan',
   FULL_AWAY: 'green',
   CANCELLED: 'red',
 };
