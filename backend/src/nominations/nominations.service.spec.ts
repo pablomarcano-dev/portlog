@@ -2046,6 +2046,64 @@ describe('NominationsService', () => {
     });
 
     it.each([
+      ['ANCHOR', 'at anchor'],
+      ['ALONGSIDE', 'alongside without cargo operations'],
+    ] as const)(
+      'puts the exact %s status below Remarks and before the signature',
+      async (mode, status) => {
+        mockPrisma.sofTimesheet.findUnique.mockResolvedValue({
+          entries: [
+            {
+              occurredAt: new Date('2026-11-30T19:00:00Z'),
+              activity: { name: 'Actual log event' },
+              comment: null,
+            },
+          ],
+          cargoEstimates: { etc: '2026-12-01T01:00', etdBerth: null, etd: null },
+        });
+        const realTemplates = new EmailTemplateService();
+        mockEmailTemplateService.render.mockImplementation(
+          (...args: Parameters<EmailTemplateService['render']>) => realTemplates.render(...args),
+        );
+        const data = await service.getComposeData(
+          NOM_ID,
+          'OPERATIONAL_UPDATE',
+          'agent@example.test',
+          { mode, at: '2026-11-30T20:05:00Z', automatic: 'true' },
+        );
+        const remark = `As at Nov-30th 16:05 Hrs local time, the vessel is ${status}.`;
+        expect(data.bodyText).toContain(`Remarks:\n${remark}`);
+        expect(data.bodyText.split('As at ')).toHaveLength(2);
+        expect(data.bodyText.indexOf('Actual log event')).toBeLessThan(
+          data.bodyText.indexOf('ETC (Subject to Change'),
+        );
+        expect(data.bodyText.indexOf('ETC (Subject to Change')).toBeLessThan(
+          data.bodyText.indexOf('Remarks:'),
+        );
+        expect(data.bodyText.indexOf(remark)).toBeLessThan(data.bodyText.indexOf('Best Regards,'));
+        expect(data.subject).toContain('30.11.2026 16:10 Hrs');
+        expect(mockPrisma.nomination.update).not.toHaveBeenCalled();
+        expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+      },
+    );
+
+    it('keeps the unrounded agency day in the remark when the automatic subject crosses New Year', async () => {
+      const realTemplates = new EmailTemplateService();
+      mockEmailTemplateService.render.mockImplementation(
+        (...args: Parameters<EmailTemplateService['render']>) => realTemplates.render(...args),
+      );
+      const data = await service.getComposeData(
+        NOM_ID,
+        'OPERATIONAL_UPDATE',
+        'agent@example.test',
+        { mode: 'ANCHOR', at: '2027-01-01T03:55:00Z', automatic: 'true' },
+      );
+      expect(data.subject).toContain('01.01.2027 00:00 Hrs');
+      expect(data.bodyText).toContain('As at Dec-31st 23:55 Hrs local time');
+      expect(data.bodyText).not.toContain('As at Jan-01st');
+    });
+
+    it.each([
       ['OPERATIONAL_UPDATE', 'ANCHOR'],
       ['OPERATIONAL_UPDATE', 'ALONGSIDE'],
       ['SOF', undefined],

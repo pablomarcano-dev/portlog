@@ -2077,6 +2077,7 @@ export class NominationsService {
         operational_update_status:
           options.mode === 'ANCHOR' ? 'at anchor' : 'alongside without cargo operations',
         update_date: `${String(exact.day).padStart(2, '0')}.${String(exact.month).padStart(2, '0')}.${exact.year}`,
+        update_remark_date: `${MONTH_ABBR[exact.month - 1]}-${ordinalDay(exact.day)}`,
         update_time: exact.time,
       });
     }
