@@ -1921,6 +1921,61 @@ describe('NominationsService', () => {
       expect(data.bodyText).not.toContain('old-shared@example.test');
     });
 
+    it.each(['PLC', 'PLC.'])(
+      'changes only the personal name in the approved %s signature',
+      async (code) => {
+        mockPrisma.nomination.findUnique.mockResolvedValue(
+          composeNomination({
+            branch: {
+              ...BRANCH_FIXTURE,
+              code,
+              emails: ['plc@navieramar.com', 'plcmgr@navieramar.com', 'cc-only@example.test'],
+              address: 'Unapproved address',
+              mobile24h: 'Unapproved phone',
+            },
+          }),
+        );
+        const controller = new NominationsController(service);
+        const one = await controller.getComposeData(
+          NOM_ID,
+          'ETA_TERMINAL',
+          {},
+          request('agent-one'),
+        );
+        const two = await controller.getComposeData(
+          NOM_ID,
+          'ETA_TERMINAL',
+          {},
+          request('agent-two'),
+        );
+        const signature = (text: string) => text.slice(text.indexOf('BEST REGARDS'));
+        const first = signature(one.bodyText);
+        const second = signature(two.bodyText);
+        expect(first).toContain('Agent One\nAGENT\nSERVICIOS NAVIERAMAR, C.A. (As Agents Only)');
+        expect(first).toContain('Puerto La Cruz and Jose Branch Office');
+        expect(first).toContain(
+          'Covering/Attending: Pequiven, TAECJAA, Jose Petrochemical, Jose Cryogenic Terminal, Guaraguao, Pertigalete, and BOLIPUERTOS Guanta.',
+        );
+        expect(first).toContain(
+          'Address: Avenida Alberto Ravell, Edif. Cámara de Comercio, Piso 6.\nPuerto La Cruz, Edo. Anzoátegui, Venezuela.',
+        );
+        expect(first).toContain('Mobile 24 hrs: +58- 414.2260701');
+        expect(first).toContain('Email: plc@navieramar.com, plcmgr@navieramar.com');
+        expect(first.replace('Agent One', '<name>')).toBe(second.replace('Agent Two', '<name>'));
+        for (const value of [
+          'Shipping Agent',
+          'Supervisor',
+          '+58 111',
+          '+58 221',
+          'Unapproved',
+          'cc-only@example.test',
+        ]) {
+          expect(first).not.toContain(value);
+        }
+        expect(one.ccAddresses).toContain('cc-only@example.test');
+      },
+    );
+
     it('refuses an absent authenticated profile instead of attributing it to the token email', async () => {
       const controller = new NominationsController(service);
       await expect(

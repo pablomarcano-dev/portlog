@@ -1605,6 +1605,10 @@ export class NominationsService {
       etb_date: fmtDate(etaRecord?.etb ?? null),
       etb_time: fmtTime(etaRecord?.etb ?? null),
       agent_name: agent?.displayName ?? agentEmail.split('@')[0] ?? agentEmail,
+      // José's approved PLC block changes only the authenticated person's name.
+      // PLC. is the existing branch code; normalize for rendering without
+      // renaming historical branch data or mixing recipient lists into contacts.
+      institutional_plc_signature: branch?.code?.trim().replace(/\.$/, '').toUpperCase() === 'PLC',
       agent_title: agent?.jobTitle ?? '',
       agent_email: branch?.emails.length ? branch.emails.join('; ') : agentEmail,
       agent_mobile: agent?.mobile ?? branch?.mobile24h ?? '',

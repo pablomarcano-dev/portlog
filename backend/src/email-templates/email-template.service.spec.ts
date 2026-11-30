@@ -168,6 +168,21 @@ describe('EmailTemplateService', () => {
 
       expect(bodyText).not.toContain('💬');
     });
+
+    it('uses the same institutional PLC signature in every notice', async () => {
+      for (const relPath of templates) {
+        const { bodyText } = await service.render(relPath, {
+          ...VARS,
+          institutional_plc_signature: true,
+        });
+        expect(occurrences(bodyText, 'BEST REGARDS')).toBe(1);
+        expect(occurrences(bodyText, 'SERVICIOS NAVIERAMAR, C.A. (As Agents Only)')).toBe(1);
+        expect(bodyText).toContain('Franklin Graterol\nAGENT');
+        expect(bodyText).toContain('Email: plc@navieramar.com, plcmgr@navieramar.com');
+        expect(bodyText).not.toContain(VARS.agent_title);
+        expect(bodyText).not.toContain(VARS.agent_phones);
+      }
+    });
   });
 
   it.each([
