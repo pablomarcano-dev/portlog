@@ -22,9 +22,19 @@ describe('nomination cancellation authorization', () => {
   let app: NestFastifyApplication;
   let fastify: FastifyAdapter;
 
-  const authorization = (role: 'OPS' | 'ADM') =>
+  const subjects = { ADM: 'administrator', FLT: 'fleet-manager', OPS: 'shipping-agent' };
+  const findById = jest.fn(async (id: string) => ({
+    id,
+    email: `${id}@example.test`,
+    role: id === 'administrator' ? 'ADM' : id === 'fleet-manager' ? 'FLT' : 'OPS',
+    isActive: true,
+    permissions: [],
+    branchId: 'plc',
+    branchAssignments: [],
+  }));
+  const authorization = (role: 'OPS' | 'ADM' | 'FLT') =>
     `Bearer ${new JwtService({ secret }).sign({
-      sub: role === 'ADM' ? 'administrator' : 'shipping-agent',
+      sub: subjects[role],
       email: `${role.toLowerCase()}@example.test`,
       role,
       permissions: [],
@@ -38,15 +48,7 @@ describe('nomination cancellation authorization', () => {
         {
           provide: UsersService,
           useValue: {
-            findById: jest.fn(async (id: string) => ({
-              id,
-              email: `${id}@example.test`,
-              role: id === 'administrator' ? 'ADM' : 'OPS',
-              isActive: true,
-              permissions: [],
-              branchId: 'plc',
-              branchAssignments: [],
-            })),
+            findById,
           },
         },
         {
@@ -97,30 +99,49 @@ describe('nomination cancellation authorization', () => {
     expect(transition).not.toHaveBeenCalled();
   });
 
-  it('passes an authenticated administrator and reason through the existing service', async () => {
-    const response = await fastify.getInstance().inject({
-      method: 'POST',
-      url,
-      payload,
-      headers: { authorization: authorization('ADM') },
-    });
-    expect(response.statusCode).toBe(201);
-    expect(response.json()).toEqual({ status: 'CANCELLED' });
-    expect(transition).toHaveBeenCalledWith(
-      '6039ed24-664e-48ed-8ca9-a0acc7419d83',
-      payload,
-      'administrator',
-    );
-  });
+  it.each(['ADM', 'FLT'] as const)(
+    'passes an authenticated %s and reason through the existing service',
+    async (role) => {
+      const response = await fastify.getInstance().inject({
+        method: 'POST',
+        url,
+        payload,
+        headers: { authorization: authorization(role) },
+      });
+      expect(response.statusCode).toBe(201);
+      expect(response.json()).toEqual({ status: 'CANCELLED' });
+      expect(transition).toHaveBeenCalledWith(
+        '6039ed24-664e-48ed-8ca9-a0acc7419d83',
+        payload,
+        subjects[role],
+      );
+    },
+  );
 
-  it('still rejects an administrator cancellation with no reason', async () => {
+  it.each(['ADM', 'FLT'] as const)('rejects %s cancellation with no reason', async (role) => {
     const response = await fastify.getInstance().inject({
       method: 'POST',
       url,
       payload: { toStatus: 'CANCELLED' },
-      headers: { authorization: authorization('ADM') },
+      headers: { authorization: authorization(role) },
     });
     expect(response.statusCode).toBe(400);
+    expect(transition).not.toHaveBeenCalled();
+  });
+  it('rejects a former Fleet Manager using an older FLT token after demotion', async () => {
+    findById.mockResolvedValueOnce({
+      id: 'fleet-manager',
+      email: 'fleet@example.test',
+      role: 'OPS',
+      isActive: true,
+      permissions: [],
+      branchId: 'plc',
+      branchAssignments: [],
+    });
+    const response = await fastify
+      .getInstance()
+      .inject({ method: 'POST', url, payload, headers: { authorization: authorization('FLT') } });
+    expect(response.statusCode).toBe(403);
     expect(transition).not.toHaveBeenCalled();
   });
 });

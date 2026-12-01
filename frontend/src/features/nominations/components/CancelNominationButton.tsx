@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, Group, Modal, Textarea, Text } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import type { NominationStatus } from '@portlog/schemas';
+import { hasManagementAccess, type NominationStatus } from '@portlog/schemas';
 import { useTransitionNomination } from '../hooks/useTransitionNomination';
 import { useCurrentUser } from '../../../lib/auth/queries';
 
@@ -22,7 +22,7 @@ export function CancelNominationButton({
   const [reason, setReason] = useState('');
   const [reasonError, setReasonError] = useState<string | undefined>(undefined);
 
-  if (currentUser?.role !== 'ADM' || currentStatus === 'CANCELLED') return null;
+  if (!hasManagementAccess(currentUser) || currentStatus === 'CANCELLED') return null;
 
   const handleSubmit = () => {
     if (reason.trim().length === 0) {

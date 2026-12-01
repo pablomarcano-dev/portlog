@@ -11,7 +11,7 @@ Only `NOMINATED`/`CANCELLED` are ever stored in the `status` column; `IN_PORT`/`
 
 ## Scope
 
-- **Roles:** OPS, ADM (no hard delete — cancel via transition)
+- **Roles:** OPS, ADM, FLT (no hard delete — cancel via transition)
 - **Key entities:** `nominations`, `nomination_status_history` (append-only), `nomination_clients` (free-text client roster), `sales` (FKs to master-data `clients`/`services`), `sof_timesheets`/`sof_entries`
 - **External deps:** EmailService (SMTP), PEDR module (auto-created when the nomination is created), master-data (ports, branches, ship-particulars, clients, services)
 - **Spec:** [docs/SCOPE.md#03-nominations](../../../docs/SCOPE.md)
@@ -154,3 +154,9 @@ Duplicate detection uses the saved operational report version and group identity
 Each send reserves an EmailDispatch under a short PostgreSQL advisory transaction lock, released before network I/O. PREPARING and UNCERTAIN group deliveries block another attempt until reconciled. A failure before SMTP starts is FAILED and may be retried safely; after SMTP starts, an ambiguous outcome is UNCERTAIN. Existing durable Idempotency-Key handling recovers a lost response without invoking SMTP again. Separate-mode requests run sequentially; a failure stops the batch, retaining confirmed receipts and excluding completed groups from the remaining selection. Reconciliation of uncertain SMTP outcomes requires provider/dispatch evidence, never automatically clearing a claim.
 
 The migration adds nullable group metadata and an empty group ID array to existing dispatches; it does not classify or alter historical envelopes. Interim SOF retains its no-automatic-PDF policy. Final SOF renders its audience-specific body in its PDF and retains one revision number for the same saved report across its audiences. Group receipts remain printable individually after delivery. This workflow does not configure production SMTP or activate outgoing delivery.
+
+## November 30 — Fleet Manager cancellation and estimate placement
+
+The explicit FLT access role can cancel voyages alongside ADM; OPS remains denied through UI and direct HTTP requests. Cancellation still requires a reason and uses the existing audit/status-history transaction. Current database roles take precedence over stale JWT claims. Operational job titles do not grant access.
+
+Anchor/Alongside and the shared Interim/Final SOF template render populated ETC, ETD From Berth and ETD after the real log entries. Estimates remain saved voyage-level fields, never newly created actual SOF events; existing events and historical messages are unchanged. Cargo Update retains its existing estimate-only presentation.
