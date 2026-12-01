@@ -309,7 +309,9 @@ export class DispatchService {
         err,
       });
 
-      throw new InternalServerErrorException('Email send failed — dispatch recorded with error');
+      throw new InternalServerErrorException('Email send failed — dispatch recorded with error', {
+        cause: err,
+      });
     }
   }
 

@@ -1,3 +1,4 @@
+import { InternalServerErrorException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { EmailDeliveryService } from './email-delivery.service.js';
 
@@ -96,6 +97,24 @@ describe('durable email delivery claims', () => {
       expect(second).not.toHaveBeenCalled();
     },
   );
+  it('keeps the SMTP diagnosis through dispatch wrapping and blocks replay after restart', async () => {
+    const id = randomUUID();
+    const provider = new Error('421 4.7.0 synthetic mail server: too many errors');
+    await expect(
+      service.run(id, user, scope, {}, async () => {
+        await service.beforeSend();
+        throw new InternalServerErrorException('Email send failed — dispatch recorded with error', {
+          cause: provider,
+        });
+      }),
+    ).rejects.toThrow('Delivery is unconfirmed');
+    expect(rows.get(id)).toMatchObject({ state: 'UNCERTAIN', error: provider.message });
+    const retry = jest.fn();
+    await expect(
+      new EmailDeliveryService(prisma as never).run(id, user, scope, {}, retry),
+    ).rejects.toThrow('unconfirmed');
+    expect(retry).not.toHaveBeenCalled();
+  });
   it('retains the SENDING claim even when both outcome persistence writes fail', async () => {
     const id = randomUUID();
     prisma.emailSendAttempt.update.mockRejectedValue(new Error('database lost'));

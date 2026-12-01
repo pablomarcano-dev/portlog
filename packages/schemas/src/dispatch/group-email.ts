@@ -92,7 +92,7 @@ export type GroupEmailPreview = z.infer<typeof groupEmailPreviewSchema>;
  * shared body always remains shared and is labelled accordingly in the UI. */
 export function appendGroupRemarks(body: string, remarks: string): string {
   if (!remarks.trim()) return body;
-  const signature = body.search(/^Best Regards,\s*$/m);
+  const signature = body.search(/^[\t ]*Best Regards[\t ]*,?[\t ]*\r?$/im);
   const prefix = signature < 0 ? body : body.slice(0, signature);
   const note = `${/^Remarks:\s*$/m.test(prefix) ? '' : 'Remarks:\n'}${remarks.trim()}\n\n`;
   return signature < 0

@@ -49,6 +49,11 @@ describe('Confidential multi-group operational reports', { scrollBehavior: 'cent
   });
   it('lists every assigned group and sends separate envelopes with exclusive terminal remarks', () => {
     openComposer();
+    cy.contains('label', 'Shared body — visible to every selected group')
+      .parent()
+      .find('textarea')
+      .clear()
+      .type('Actual log\n\nBEST REGARDS\nSigned-in QA Agent\nDuty: branch@example.test');
     select(0);
     select(2);
     shared('Commercial delay for client');
@@ -78,6 +83,13 @@ describe('Confidential multi-group operational reports', { scrollBehavior: 'cent
         .to.contain('Terminal status only')
         .and.not.contain('Commercial delay for client');
       expect(client.cc).to.include('institutional@example.test');
+      for (const [mail, note] of [
+        [client, 'Commercial delay for client'],
+        [terminal, 'Terminal status only'],
+      ] as const) {
+        expect(mail.html).to.contain('Signed-in QA Agent').and.contain('Duty: branch@example.test');
+        expect(mail.html.indexOf(note)).to.be.lessThan(mail.html.indexOf('BEST REGARDS'));
+      }
     });
     select(0);
     prepare();
@@ -135,6 +147,30 @@ describe('Confidential multi-group operational reports', { scrollBehavior: 'cent
     cy.contains('button', 'Send reviewed emails').click();
     cy.contains('2 emails confirmed sent').should('be.visible');
     sent().its('body').should('have.length', 2);
+  });
+  it('shows a readable uncertainty warning and retains the same request identity on explicit retry', () => {
+    openComposer();
+    select(0);
+    const message =
+      'Delivery is unconfirmed. Do not resend with a new request. Check dispatch history.';
+    const keys: unknown[] = [];
+    cy.intercept('POST', '**/group-email-send', (req) => {
+      keys.push(req.headers['idempotency-key']);
+      req.reply({ statusCode: 409, body: { message, error: 'Conflict', statusCode: 409 } });
+    });
+    prepare();
+    cy.contains('button', 'Send reviewed emails').click();
+    cy.contains('Delivery stopped').should('be.visible');
+    cy.contains(message).should('be.visible').and('have.text', message);
+    cy.then(() => expect(keys).to.have.length(1));
+    prepare();
+    cy.contains('button', 'Send reviewed emails').click();
+    cy.contains(message).should('be.visible');
+    cy.then(() => {
+      expect(keys).to.have.length(2);
+      expect(keys[0]).to.be.a('string').and.equal(keys[1]);
+    });
+    sent().its('body').should('have.length', 0);
   });
   it('enforces the current branch on the new read, preview and send routes', () => {
     cy.then(() =>
