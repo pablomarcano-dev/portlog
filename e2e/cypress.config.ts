@@ -1,6 +1,7 @@
 import { defineConfig } from 'cypress';
 import * as dotenv from 'dotenv';
 import {
+  seedGroupDeliveryFixture,
   resetDb,
   seedNominationFixture,
   seedNiPreviewFixture,
@@ -30,6 +31,7 @@ export default defineConfig({
     },
     setupNodeEvents(on) {
       on('task', {
+        seedGroupDeliveryFixture,
         resetDb,
         seedNominationFixture,
         seedNiPreviewFixture,

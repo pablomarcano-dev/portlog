@@ -2561,7 +2561,12 @@ export class NominationsService {
   }
 
   /** Returns the sale's service window so callers can validate partial updates against it. */
-  async sendEmail(nominationId: string, body: SendNominationEmailInput, userId: string) {
+  async sendEmail(
+    nominationId: string,
+    body: SendNominationEmailInput,
+    userId: string,
+    reservedDispatchId?: string,
+  ) {
     const pedr = await this.prisma.pedr.findUnique({
       where: { nominationId },
       select: {
@@ -2593,19 +2598,20 @@ export class NominationsService {
     // log shows exactly what the recipient received.
     const bodyHtml = wrapPlainTextEmailBody(body.bodyText);
 
-    const dispatch = await this.prisma.emailDispatch.create({
-      data: {
-        pedrId: pedr.id,
-        subDocType: body.subDocType,
-        toAddresses,
-        ccAddresses,
-        bccAddresses,
-        subject: body.subject,
-        bodyHtml,
-        generatedPdfExpected: false,
-        sentById: userId,
-      },
-    });
+    const data = {
+      pedrId: pedr.id,
+      subDocType: body.subDocType,
+      toAddresses,
+      ccAddresses,
+      bccAddresses,
+      subject: body.subject,
+      bodyHtml,
+      generatedPdfExpected: false,
+      sentById: userId,
+    };
+    const dispatch = reservedDispatchId
+      ? await this.prisma.emailDispatch.update({ where: { id: reservedDispatchId }, data })
+      : await this.prisma.emailDispatch.create({ data });
 
     try {
       await this.attachmentsService.linkToEmailDispatch(body.attachmentIds ?? [], dispatch.id);

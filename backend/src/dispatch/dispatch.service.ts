@@ -47,7 +47,12 @@ export class DispatchService {
     private readonly nominations: NominationsService,
   ) {}
 
-  async sendSubDocument(pedrId: string, dto: SendSubDocumentInput, userId: string) {
+  async sendSubDocument(
+    pedrId: string,
+    dto: SendSubDocumentInput,
+    userId: string,
+    reservedDispatchId?: string,
+  ) {
     const {
       subDocType,
       toAddresses,
@@ -150,16 +155,31 @@ export class DispatchService {
     }
 
     if (subDocType === 'SOF' || subDocType === 'SOF_INTERIM') {
-      const prior = await this.prisma.emailDispatch.count({
+      let prior = await this.prisma.emailDispatch.count({
         where: { pedrId, subDocType, sentAt: { not: null } },
       });
+      if (reservedDispatchId) {
+        const reserved = await this.prisma.emailDispatch.findUniqueOrThrow({
+          where: { id: reservedDispatchId },
+          select: { groupReportKey: true },
+        });
+        const history = await this.prisma.emailDispatch.findMany({
+          where: { pedrId, subDocType, sentAt: { not: null } },
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+          select: { id: true, groupReportKey: true },
+        });
+        const reports = [...new Set(history.map((row) => row.groupReportKey ?? row.id))];
+        const existing = reserved.groupReportKey ? reports.indexOf(reserved.groupReportKey) : -1;
+        // Sending the same report to a second audience is not an amendment.
+        prior = existing < 0 ? reports.length : existing;
+      }
       const composed = await this.nominations.getComposeData(nomination.id, subDocType, { userId });
       Object.assign(baseData, {
         revisionNumber: prior + 1,
         revisionLabel: prior === 0 ? 'Original' : `Amendment ${prior}`,
         sofTitle:
           subDocType === 'SOF_INTERIM' ? 'INTERIM STATEMENT OF FACTS' : 'FINAL STATEMENT OF FACTS',
-        sofBody: composed.bodyText,
+        sofBody: reservedDispatchId ? (bodyText ?? composed.bodyText) : composed.bodyText,
       });
     }
     const pdfType = subDocType === 'SOF_INTERIM' ? 'SOF' : subDocType;
@@ -228,20 +248,21 @@ export class DispatchService {
     );
 
     // 5. Create EmailDispatch record (PENDING — sentAt is null until send succeeds)
-    const dispatch = await this.prisma.emailDispatch.create({
-      data: {
-        pedrId,
-        subDocType,
-        toAddresses: normalized.toAddresses,
-        ccAddresses: resolvedCcAddresses,
-        bccAddresses: normalized.bccAddresses,
-        subject,
-        bodyHtml: emailBody,
-        pdfStorageKey,
-        generatedPdfExpected: includeGeneratedPdf,
-        sentById: userId,
-      },
-    });
+    const data = {
+      pedrId,
+      subDocType,
+      toAddresses: normalized.toAddresses,
+      ccAddresses: resolvedCcAddresses,
+      bccAddresses: normalized.bccAddresses,
+      subject,
+      bodyHtml: emailBody,
+      pdfStorageKey,
+      generatedPdfExpected: includeGeneratedPdf,
+      sentById: userId,
+    };
+    const dispatch = reservedDispatchId
+      ? await this.prisma.emailDispatch.update({ where: { id: reservedDispatchId }, data })
+      : await this.prisma.emailDispatch.create({ data });
 
     // 6. Send email
     try {

@@ -34,6 +34,10 @@ model EmailDispatch {
   bodyHtml      String?    @db.Text
   pdfStorageKey String?
   generatedPdfExpected Boolean? // null: historical attachment provenance unknown
+  // Group workflow snapshots; historical sends remain unclassified.
+  groupIds      String[] @default([])
+  groupReportKey String?
+  groupDeliveryState String?
   sentAt        DateTime?  @db.Timestamptz
   sentById      String
   sentBy        User       @relation("DispatchSentBy", fields: [sentById], references: [id], onDelete: Restrict)
@@ -42,6 +46,8 @@ model EmailDispatch {
   attachments   EmailAttachment[]
 
   @@index([pedrId, subDocType])
+  @@index([pedrId, groupReportKey])
+  @@index([groupIds], type: Gin)
   @@map("email_dispatches")
 }
 

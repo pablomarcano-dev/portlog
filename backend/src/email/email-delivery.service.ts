@@ -20,6 +20,11 @@ export class EmailDeliveryService {
   private readonly context = new AsyncLocalStorage<AttemptContext>();
   constructor(private readonly prisma: PrismaService) {}
 
+  /** A timeout after SMTP starts requires reconciliation, never automatic retry. */
+  hasStarted(): boolean {
+    return this.context.getStore()?.started ?? false;
+  }
+
   async run(
     id: string,
     userId: string,
