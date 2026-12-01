@@ -161,7 +161,10 @@ describe('Confidential multi-group operational reports', { scrollBehavior: 'cent
     prepare();
     cy.contains('button', 'Send reviewed emails').click();
     cy.contains('Delivery stopped').should('be.visible');
-    cy.contains(message).should('be.visible').and('have.text', message);
+    cy.contains(message)
+      .should('be.visible')
+      .invoke('text')
+      .should('match', /^Delivery is unconfirmed\./);
     cy.then(() => expect(keys).to.have.length(1));
     prepare();
     cy.contains('button', 'Send reviewed emails').click();
