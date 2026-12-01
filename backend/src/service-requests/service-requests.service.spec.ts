@@ -804,6 +804,7 @@ describe('ServiceRequestsService', () => {
       expect(email.send).toHaveBeenCalledWith(
         expect.objectContaining({
           cc: ['existing@example.com', 'plc@example.com', 'manager@example.com', 'hq@example.com'],
+          operationalContext: { userId: 'user-1', branchId: 'branch-1' },
         }),
       );
       expect(prisma.serviceRequestDispatch.create).toHaveBeenCalledWith(

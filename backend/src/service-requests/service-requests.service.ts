@@ -961,6 +961,7 @@ export class ServiceRequestsService {
         dispatch.id,
       );
       await this.email.send({
+        operationalContext: { userId, branchId: request.branchId },
         to: dto.toAddresses,
         cc: ccAddresses,
         bcc: dto.bccAddresses,

@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { EmailService } from '../email/email.service.js';
 import { EmailDeliveryService } from '../email/email-delivery.service.js';
+import { OperationalEmailSenderService } from '../email/operational-email-sender.service.js';
 import { EmailTemplateService } from '../email-templates/email-template.service.js';
 import { AttachmentsService } from '../attachments/attachments.service.js';
 import { PdfService } from '../pdf/pdf.service.js';
@@ -54,13 +55,14 @@ suite('Group email — isolated PostgreSQL, JSON mail and concurrent shifts', ()
           email: `group-${suffix}@example.test`,
           passwordHash: 'synthetic-unused',
           role: 'ADM',
+          operationalRole: 'SHIPPING_AGENT',
         },
       })
     ).id;
     branchId = (
       await db.branch.create({
         data: {
-          code: `G${suffix.slice(0, 6)}`,
+          code: `G${suffix.slice(0, 6).toUpperCase()}`,
           name: 'Synthetic Group Branch',
           emails: ['branch@example.test'],
         },
@@ -112,7 +114,12 @@ suite('Group email — isolated PostgreSQL, JSON mail and concurrent shifts', ()
     ).id;
     pedrId = (await db.pedr.create({ data: { nominationId, createdById: userId } })).id;
     delivery = new EmailDeliveryService(db);
-    mail = new EmailService(new ConfigService(), delivery);
+    const config = new ConfigService({
+      OPERATIONAL_EMAIL_SENDERS_JSON: JSON.stringify({
+        [`G${suffix.slice(0, 6).toUpperCase()}`]: { SHIPPING_AGENT: 'group-agent@example.test' },
+      }),
+    });
+    mail = new EmailService(config, new OperationalEmailSenderService(config, db), delivery);
     const attachments = {
       resolveForSend: jest.fn().mockResolvedValue([]),
       linkToEmailDispatch: jest.fn().mockResolvedValue(undefined),
@@ -191,6 +198,7 @@ suite('Group email — isolated PostgreSQL, JSON mail and concurrent shifts', ()
     await send();
     expect(mail.sentEmails).toHaveLength(1);
     expect(mail.sentEmails[0]).toMatchObject({
+      from: 'group-agent@example.test',
       to: ['group1@example.test'],
       cc: ['branch@example.test'],
     });
