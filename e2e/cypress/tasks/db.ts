@@ -90,6 +90,14 @@ export async function resetDb(): Promise<null> {
         branchId: branch.id,
         isActive: true,
       },
+      {
+        email: 'fleet@portlog.local',
+        username: 'e2e-fleet',
+        displayName: 'E2E Fleet Manager',
+        passwordHash: admHash,
+        role: 'FLT',
+        isActive: true,
+      },
     ],
   });
   return null;

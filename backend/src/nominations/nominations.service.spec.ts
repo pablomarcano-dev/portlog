@@ -906,7 +906,9 @@ describe('NominationsService', () => {
               slot,
               emailGroup: {
                 name: `Group ${index + 1}`,
-                members: [{ email: `group${index + 1}@example.test`, displayName: null }],
+                members: [
+                  { email: `group${index + 1}@example.test`, displayName: `Contact ${index + 1}` },
+                ],
               },
             }),
           ),
@@ -925,6 +927,38 @@ describe('NominationsService', () => {
       expect(JSON.stringify(mockNominationInstructionsDocx.render.mock.calls[0])).not.toContain(
         'private@example.test',
       );
+      expect(JSON.stringify(mockNominationInstructionsDocx.render.mock.calls[0])).not.toMatch(
+        /Contact [1-4]|&lt;|&gt;/,
+      );
+    });
+
+    it('omits display names in nomination overrides without changing stored members or routing', async () => {
+      const fixture = {
+        ...nominationInstructionsFixture(),
+        firstMessageGroup: {
+          name: 'Selected override',
+          members: [
+            { email: 'first@example.test', displayName: 'Named Person' },
+            { email: 'other@example.test', displayName: 'Other Person' },
+          ],
+        },
+        alwaysCopyGroup: {
+          name: 'Fleet group',
+          members: [{ email: 'fleet@example.test', displayName: 'Fleet Contact' }],
+        },
+      };
+      const original = JSON.stringify(fixture);
+      mockPrisma.nomination.findUnique.mockResolvedValue(fixture);
+      await service.generateNominationInstructions(NOM_ID);
+      expect(mockNominationInstructionsDocx.render).toHaveBeenCalledWith(
+        expect.objectContaining({
+          firstMessage: 'Group: Selected override\nfirst@example.test\nother@example.test',
+          ccMessage: 'Group: Fleet group\nfleet@example.test',
+        }),
+      );
+      expect(JSON.stringify(fixture)).toBe(original);
+      expect(mockPrisma.nomination.update).not.toHaveBeenCalled();
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
     });
   });
 
@@ -2043,6 +2077,147 @@ describe('NominationsService', () => {
         },
       );
       expect(data.subject).toContain('06:05 Hrs');
+    });
+
+    it.each([
+      ['ANCHOR', 'at anchor'],
+      ['ALONGSIDE', 'alongside without cargo operations'],
+    ] as const)(
+      'puts the exact %s status below Remarks and before the signature',
+      async (mode, status) => {
+        mockPrisma.sofTimesheet.findUnique.mockResolvedValue({
+          entries: [
+            {
+              occurredAt: new Date('2026-11-30T19:00:00Z'),
+              activity: { name: 'Actual log event' },
+              comment: null,
+            },
+          ],
+          cargoEstimates: { etc: '2026-12-01T01:00', etdBerth: null, etd: null },
+        });
+        const realTemplates = new EmailTemplateService();
+        mockEmailTemplateService.render.mockImplementation(
+          (...args: Parameters<EmailTemplateService['render']>) => realTemplates.render(...args),
+        );
+        const data = await service.getComposeData(
+          NOM_ID,
+          'OPERATIONAL_UPDATE',
+          'agent@example.test',
+          { mode, at: '2026-11-30T20:05:00Z', automatic: 'true' },
+        );
+        const remark = `As at Nov-30th 16:05 Hrs local time, the vessel is ${status}.`;
+        expect(data.bodyText).toContain(`Remarks:\n${remark}`);
+        expect(data.bodyText.split('As at ')).toHaveLength(2);
+        expect(data.bodyText.indexOf('Actual log event')).toBeLessThan(
+          data.bodyText.indexOf('ETC (Subject to Change'),
+        );
+        expect(data.bodyText.indexOf('ETC (Subject to Change')).toBeLessThan(
+          data.bodyText.indexOf('Remarks:'),
+        );
+        expect(data.bodyText.indexOf(remark)).toBeLessThan(data.bodyText.indexOf('Best Regards,'));
+        expect(data.subject).toContain('30.11.2026 16:10 Hrs');
+        expect(mockPrisma.nomination.update).not.toHaveBeenCalled();
+        expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+      },
+    );
+
+    it('keeps the unrounded agency day in the remark when the automatic subject crosses New Year', async () => {
+      const realTemplates = new EmailTemplateService();
+      mockEmailTemplateService.render.mockImplementation(
+        (...args: Parameters<EmailTemplateService['render']>) => realTemplates.render(...args),
+      );
+      const data = await service.getComposeData(
+        NOM_ID,
+        'OPERATIONAL_UPDATE',
+        'agent@example.test',
+        { mode: 'ANCHOR', at: '2027-01-01T03:55:00Z', automatic: 'true' },
+      );
+      expect(data.subject).toContain('01.01.2027 00:00 Hrs');
+      expect(data.bodyText).toContain('As at Dec-31st 23:55 Hrs local time');
+      expect(data.bodyText).not.toContain('As at Jan-01st');
+    });
+
+    it.each([
+      ['OPERATIONAL_UPDATE', 'ANCHOR'],
+      ['OPERATIONAL_UPDATE', 'ALONGSIDE'],
+      ['SOF', undefined],
+      ['SOF_INTERIM', undefined],
+    ] as const)(
+      'renders %s %s estimates after all actual log events without saving events',
+      async (action, mode) => {
+        const sof = {
+          entries: [
+            {
+              occurredAt: new Date('2026-11-30T10:00:00Z'),
+              activity: { name: 'Pilot On Board' },
+              comment: 'First actual event',
+            },
+            {
+              occurredAt: new Date('2026-11-30T12:00:00Z'),
+              activity: { name: 'All Fast' },
+              comment: 'Last actual event',
+            },
+          ],
+          cargoEstimates: {
+            etc: '2026-12-01T01:00',
+            etdBerth: '2026-12-01T06:00',
+            etd: '2026-12-01T12:00',
+          },
+          includeBunkersDraftParcel: false,
+          includeBillShipFigures: false,
+          includeLettersRemarks: false,
+          includeSlopBunkers: false,
+        };
+        const original = JSON.stringify(sof);
+        mockPrisma.sofTimesheet.findUnique.mockResolvedValue(sof);
+        const realTemplates = new EmailTemplateService();
+        mockEmailTemplateService.render.mockImplementation(
+          (...args: Parameters<EmailTemplateService['render']>) => realTemplates.render(...args),
+        );
+        const composed = await service.getComposeData(
+          NOM_ID,
+          action,
+          'agent@example.test',
+          mode ? { mode, at: '2026-11-30T15:00:00Z' } : {},
+        );
+        const body = composed.bodyText;
+        expect(body.indexOf('Log-.')).toBeLessThan(body.indexOf('First actual event'));
+        expect(body.indexOf('First actual event')).toBeLessThan(body.indexOf('Last actual event'));
+        expect(body.indexOf('Last actual event')).toBeLessThan(
+          body.indexOf('Dec-01st, 2026 01:00 ETC'),
+        );
+        for (const line of [
+          'Dec-01st, 2026 01:00 ETC (Subject to Change Due To Operational Rate / Stoppages)',
+          'Dec-01st, 2026 06:00 ETD From Berth (Subject to Change Due To Port Movements / Weather Conditions)',
+          'Dec-01st, 2026 12:00 ETD (Subject to Change)',
+        ])
+          expect(body.split(line)).toHaveLength(2);
+        expect(body.indexOf('12:00 ETD')).toBeLessThan(body.indexOf('Best Regards,'));
+        expect(JSON.stringify(sof)).toBe(original);
+        expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+        expect(mockPrisma.nomination.update).not.toHaveBeenCalled();
+      },
+    );
+
+    it('omits missing estimates and can render a partial estimate without actual events', async () => {
+      mockPrisma.sofTimesheet.findUnique.mockResolvedValue({
+        entries: [],
+        cargoEstimates: { etc: null, etdBerth: null, etd: '2026-12-01T12:00' },
+      });
+      const realTemplates = new EmailTemplateService();
+      mockEmailTemplateService.render.mockImplementation(
+        (...args: Parameters<EmailTemplateService['render']>) => realTemplates.render(...args),
+      );
+      const composed = await service.getComposeData(
+        NOM_ID,
+        'OPERATIONAL_UPDATE',
+        'agent@example.test',
+        { mode: 'ANCHOR', at: '2026-11-30T15:00:00Z' },
+      );
+      expect(composed.bodyText).toMatch(/Log-\.\s+Dec-01st, 2026 12:00 ETD \(Subject to Change\)/);
+      expect(composed.bodyText).not.toContain('ETD From Berth');
+      expect(composed.bodyText).not.toContain(' ETC ');
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
     });
   });
 

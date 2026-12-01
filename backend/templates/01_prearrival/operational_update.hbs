@@ -8,9 +8,13 @@ Oper Port: {{oper_port}}
 Operation: {{operation}}
 Laydays  : {{lay_days}}
 
-As at {{update_date}} {{update_time}} Hrs local time, the vessel is {{operational_update_status}}.
-
 Log-.
 {{statement_of_facts_log}}
+{{#if cargo_estimates}}
+{{cargo_estimates}}
+{{/if}}
+
+Remarks:
+As at {{update_remark_date}} {{update_time}} Hrs local time, the vessel is {{operational_update_status}}.
 
 {{> signature}}

@@ -105,7 +105,7 @@ describe('answered permissions over HTTP', () => {
     });
     expect(svc.list).toHaveBeenLastCalledWith(expect.any(Object), undefined);
   });
-  it('Fleet Manager can fully edit, but cancellation remains Admin only', async () => {
+  it('Fleet Manager can fully edit and cancel with a reason', async () => {
     expect(
       (
         await app.inject({
@@ -122,10 +122,14 @@ describe('answered permissions over HTTP', () => {
           method: 'POST',
           url: `/nominations/${ID}/transition`,
           headers: { 'x-test-role': 'FLT' },
-          payload: { to: 'CANCELLED', reason: 'test' },
+          payload: { toStatus: 'CANCELLED', reason: 'test' },
         })
       ).statusCode,
-    ).toBe(403);
-    expect(svc.transition).not.toHaveBeenCalled();
+    ).toBe(201);
+    expect(svc.transition).toHaveBeenCalledWith(
+      ID,
+      { toStatus: 'CANCELLED', reason: 'test' },
+      'person',
+    );
   });
 });

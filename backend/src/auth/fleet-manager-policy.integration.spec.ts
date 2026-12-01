@@ -143,21 +143,25 @@ describe('Fleet Manager capability defaults over HTTP', () => {
     expect((await app.inject({ method: 'GET', url: '/admin/users' })).statusCode).toBe(403);
     expect(users.list).not.toHaveBeenCalled();
   });
-  it('keeps cancellation and SH document deletion Admin only', async () => {
+  it('allows Fleet Manager cancellation while keeping SH document deletion Admin only', async () => {
     expect(
       (
         await app.inject({
           method: 'POST',
           url: `/nominations/${ID}/transition`,
-          payload: { to: 'CANCELLED', reason: 'synthetic' },
+          payload: { toStatus: 'CANCELLED', reason: 'synthetic' },
         })
       ).statusCode,
-    ).toBe(403);
+    ).toBe(201);
     expect(
       (await app.inject({ method: 'DELETE', url: `/nominations/${ID}/sh-documents/${ID}` }))
         .statusCode,
     ).toBe(403);
-    expect(nominations.transition).not.toHaveBeenCalled();
+    expect(nominations.transition).toHaveBeenCalledWith(
+      ID,
+      { toStatus: 'CANCELLED', reason: 'synthetic' },
+      'fixture-person',
+    );
     expect(sh.delete).not.toHaveBeenCalled();
   });
 });
