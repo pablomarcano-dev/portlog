@@ -83,7 +83,7 @@ WORKDIR /app/backend
 # without it npm falls back to / and the migration step fails at boot rather
 # than at build.
 RUN chown -R node:node /app
-RUN apk upgrade --no-cache 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2'
+RUN apk add --upgrade --no-cache 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2'
 ENV HOME=/home/node
 USER node
 

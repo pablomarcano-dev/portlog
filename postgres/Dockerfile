@@ -7,3 +7,4 @@ RUN apk add --no-cache su-exec 'libxml2>=2.13.9-r5' \
     && grep -q 'exec su-exec postgres' /usr/local/bin/docker-entrypoint.sh \
     && rm /usr/local/bin/gosu \
     && test ! -e /usr/local/bin/gosu
+RUN apk add --upgrade --no-cache 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2'

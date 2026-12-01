@@ -22,7 +22,7 @@ RUN npm run build -w @portlog/frontend
 # Production stage
 FROM nginx:1.31.9-alpine
 RUN apk add --no-cache 'libxml2>=2.13.9-r5'
-RUN apk upgrade --no-cache 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2'
+RUN apk add --upgrade --no-cache 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2'
 COPY --from=build /app/frontend/dist /usr/share/nginx/html
 COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
 EXPOSE 80
