@@ -212,6 +212,7 @@ export class SHDocumentsService {
       where: { id: nominationId },
       select: {
         correlative: true,
+        branchId: true,
         branch: { select: { emails: true, contactEmails: true, centralEmails: true } },
       },
     });
@@ -274,6 +275,7 @@ export class SHDocumentsService {
       });
       // Once claimed, do not restore FINALIZED on an ambiguous SMTP outcome.
       await this.email.send({
+        operationalContext: { userId, branchId: nomination?.branchId ?? null },
         to: dto.toAddresses,
         cc: ccAddresses,
         subject,
