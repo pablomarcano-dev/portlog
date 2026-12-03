@@ -73,6 +73,7 @@ export class DispatchService {
         nomination: {
           select: {
             id: true,
+            branchId: true,
             correlative: true,
             voyageNumber: true,
             etaDate: true,
@@ -268,6 +269,7 @@ export class DispatchService {
     try {
       await this.attachmentsService.linkToEmailDispatch(attachmentIds ?? [], dispatch.id);
       await this.emailService.send({
+        operationalContext: { userId, branchId: nomination.branchId },
         to: normalized.toAddresses,
         cc: resolvedCcAddresses,
         bcc: normalized.bccAddresses,
@@ -309,7 +311,9 @@ export class DispatchService {
         err,
       });
 
-      throw new InternalServerErrorException('Email send failed — dispatch recorded with error');
+      throw new InternalServerErrorException('Email send failed — dispatch recorded with error', {
+        cause: err,
+      });
     }
   }
 

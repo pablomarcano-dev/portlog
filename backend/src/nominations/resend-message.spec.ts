@@ -19,6 +19,7 @@ describe('archived message replay', () => {
     contentType: 'application/pdf',
   };
   let prisma: {
+    nomination: { findUnique: jest.Mock };
     emailDispatch: Record<string, jest.Mock>;
     shDocumentDispatch: Record<string, jest.Mock>;
   };
@@ -31,7 +32,11 @@ describe('archived message replay', () => {
       create: jest.fn().mockResolvedValue({ id: 'new' }),
       update: jest.fn().mockResolvedValue({ id: 'new', sentAt: new Date(), ...envelope }),
     });
-    prisma = { emailDispatch: model(), shDocumentDispatch: model() };
+    prisma = {
+      nomination: { findUnique: jest.fn().mockResolvedValue({ branchId: 'plc-id' }) },
+      emailDispatch: model(),
+      shDocumentDispatch: model(),
+    };
     attachments = {
       resolveForSend: jest.fn().mockResolvedValue([file]),
       storedPdf: jest.fn().mockResolvedValue(pdf),
@@ -67,6 +72,7 @@ describe('archived message replay', () => {
           : { id: 'old', shDocument: { nominationId: 'nom' } },
       );
       expect(email.send).toHaveBeenCalledWith({
+        operationalContext: { userId: 'user', branchId: 'plc-id' },
         to: envelope.toAddresses,
         cc: envelope.ccAddresses,
         bcc: envelope.bccAddresses,

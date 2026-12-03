@@ -18,7 +18,7 @@ import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { NominationsService } from '../nominations/nominations.service.js';
 import { DispatchService } from './dispatch.service.js';
-import { EmailDeliveryService } from '../email/email-delivery.service.js';
+import { deliveryFailureMessage, EmailDeliveryService } from '../email/email-delivery.service.js';
 import {
   alwaysCopyEmails,
   NOMINATION_ROUTING_SELECT,
@@ -342,7 +342,7 @@ export class GroupEmailService {
           where: { id: reserved.id },
           data: {
             groupDeliveryState: this.delivery.hasStarted() ? 'UNCERTAIN' : 'FAILED',
-            error: error instanceof Error ? error.message : String(error),
+            error: deliveryFailureMessage(error),
           },
         })
         .catch(() => undefined);

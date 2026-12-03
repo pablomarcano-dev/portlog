@@ -3,8 +3,13 @@ import { Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
 import { wrapPlainTextEmailBody } from './email-body.util.js';
+import {
+  OperationalEmailSenderService,
+  type OperationalSenderContext,
+} from './operational-email-sender.service.js';
 
 export interface SendMailOptions {
+  operationalContext?: OperationalSenderContext;
   to: string[];
   cc?: string[];
   bcc?: string[];
@@ -14,6 +19,7 @@ export interface SendMailOptions {
 }
 
 export interface SentEmailRecord {
+  from: string;
   to: string[];
   cc: string[];
   subject: string;
@@ -37,6 +43,7 @@ export class EmailService {
 
   constructor(
     private readonly config: ConfigService,
+    private readonly operationalSenders: OperationalEmailSenderService,
     @Optional() private readonly delivery?: EmailDeliveryService,
   ) {
     this.isTestMode = process.env['NODE_ENV'] === 'test';
@@ -65,6 +72,9 @@ export class EmailService {
 
   async send(opts: SendMailOptions): Promise<void> {
     const { to, cc, bcc, subject, attachments } = opts;
+    const from = opts.operationalContext
+      ? ((await this.operationalSenders.resolve(opts.operationalContext)) ?? this.from)
+      : this.from;
     // Callers may hand over either HTML or the plain text an agent typed; a
     // plain-text body sent as an HTML part loses every line break. See
     // email-body.util.ts — already-HTML bodies pass through unchanged.
@@ -72,6 +82,7 @@ export class EmailService {
 
     this.logger.log({
       event: 'email.send',
+      from,
       to,
       cc,
       subject,
@@ -79,7 +90,7 @@ export class EmailService {
 
     await this.delivery?.beforeSend();
     await this.transporter.sendMail({
-      from: this.from,
+      from,
       to: to.join(', '),
       cc: cc?.join(', '),
       bcc: bcc?.join(', '),
@@ -95,6 +106,7 @@ export class EmailService {
     this.delivery?.accepted();
     if (this.isTestMode) {
       this.sentEmails.push({
+        from,
         to,
         cc: cc ?? [],
         subject,

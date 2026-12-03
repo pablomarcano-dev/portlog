@@ -4,6 +4,20 @@ import { createHash } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Prisma } from '@prisma/client';
 
+/** Keep the original provider diagnosis in private dispatch/attempt history.
+ * Public uncertain-delivery responses remain generic and never authorize a retry. */
+export function deliveryFailureMessage(error: unknown): string {
+  const seen = new Set<unknown>();
+  let current = error;
+  while (current instanceof Error && !seen.has(current)) {
+    seen.add(current);
+    const cause: unknown = (current as Error & { cause?: unknown }).cause;
+    if (!(cause instanceof Error) || seen.has(cause)) break;
+    current = cause;
+  }
+  return current instanceof Error ? current.message : String(current);
+}
+
 interface AttemptContext {
   id: string;
   started: boolean;
@@ -79,7 +93,7 @@ export class EmailDeliveryService {
             where: { id },
             data: {
               state: context.started ? 'UNCERTAIN' : 'FAILED',
-              error: error instanceof Error ? error.message : String(error),
+              error: deliveryFailureMessage(error),
             },
           })
           .catch(() => undefined);

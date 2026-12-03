@@ -2574,6 +2574,7 @@ export class NominationsService {
         nomination: {
           select: {
             alwaysCopyGroup: { select: NOMINATION_ROUTING_SELECT.alwaysCopyGroup.select },
+            branchId: true,
             branch: { select: { emails: true, contactEmails: true, centralEmails: true } },
           },
         },
@@ -2616,6 +2617,7 @@ export class NominationsService {
     try {
       await this.attachmentsService.linkToEmailDispatch(body.attachmentIds ?? [], dispatch.id);
       await this.emailService.send({
+        operationalContext: { userId, branchId: pedr.nomination?.branchId ?? null },
         to: toAddresses,
         cc: ccAddresses,
         bcc: bccAddresses,
@@ -2692,6 +2694,11 @@ export class NominationsService {
       pdfStorageKey: original.pdfStorageKey,
       sentById: userId,
     };
+    const nomination = await this.prisma.nomination.findUnique({
+      where: { id: nominationId },
+      select: { branchId: true },
+    });
+    const operationalContext = { userId, branchId: nomination?.branchId ?? null };
     if ('pedrId' in original) {
       const dispatch = await this.prisma.emailDispatch.create({
         data: {
@@ -2704,6 +2711,7 @@ export class NominationsService {
       try {
         await this.attachmentsService.linkToEmailDispatch(ids, dispatch.id);
         await this.emailService.send({
+          operationalContext,
           to: data.toAddresses,
           cc: data.ccAddresses,
           bcc: data.bccAddresses,
@@ -2731,6 +2739,7 @@ export class NominationsService {
     try {
       await this.attachmentsService.linkToShDocumentDispatch(ids, dispatch.id);
       await this.emailService.send({
+        operationalContext,
         to: data.toAddresses,
         cc: data.ccAddresses,
         bcc: data.bccAddresses,

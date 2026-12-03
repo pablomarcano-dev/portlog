@@ -3,6 +3,23 @@ import { ApiError } from './errors';
 
 const BASE_URL = import.meta.env.VITE_API_URL as string;
 
+/** Nest returns JSON error envelopes; display their message without JSON syntax. */
+async function responseError(res: Response): Promise<ApiError> {
+  const text = await res.text();
+  try {
+    const body: unknown = JSON.parse(text);
+    if (typeof body === 'object' && body !== null && 'message' in body) {
+      const message = body.message;
+      if (typeof message === 'string' && message.trim()) return new ApiError(res.status, message);
+      if (Array.isArray(message) && message.length && message.every((m) => typeof m === 'string'))
+        return new ApiError(res.status, message.join('\n'));
+    }
+  } catch {
+    // Plain-text proxy errors remain readable.
+  }
+  return new ApiError(res.status, text || res.statusText || 'Request failed');
+}
+
 // Single-flight refresh promise to prevent token stampede on concurrent 401s
 let refreshInFlight: Promise<string> | null = null;
 
@@ -67,7 +84,7 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
     });
 
     if (!retryRes.ok) {
-      throw new ApiError(retryRes.status, await retryRes.text());
+      throw await responseError(retryRes);
     }
 
     if (retryRes.status === 204 || retryRes.headers.get('content-length') === '0') {
@@ -78,7 +95,7 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   }
 
   if (!res.ok) {
-    throw new ApiError(res.status, await res.text());
+    throw await responseError(res);
   }
 
   if (res.status === 204 || res.headers.get('content-length') === '0') {
@@ -129,7 +146,7 @@ export async function apiUpload<T>(path: string, formData: FormData): Promise<T>
   }
 
   if (!res.ok) {
-    throw new ApiError(res.status, await res.text());
+    throw await responseError(res);
   }
 
   if (res.status === 204 || res.headers.get('content-length') === '0') {
@@ -170,7 +187,7 @@ export async function apiRequestBlob(path: string): Promise<Blob> {
   }
 
   if (!res.ok) {
-    throw new ApiError(res.status, await res.text());
+    throw await responseError(res);
   }
 
   return res.blob();

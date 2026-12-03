@@ -52,6 +52,21 @@ describe('group delivery contract', () => {
     expect(result.match(/^Remarks:/gm)).toHaveLength(1);
     expect(result).toContain('the vessel is at anchor.\n\nTerminal note\n\nBest Regards,');
   });
+  it.each(['BEST REGARDS', 'Best regards,', '  BEST REGARDS  ', 'Best Regards ,'])(
+    'places notes above the institutional signature %j without changing it',
+    (greeting) => {
+      const signature = `${greeting}\nSigned-in Agent\nPLC branch\nDuty contact: branch@example.test`;
+      expect(appendGroupRemarks(`Actual log\n\n${signature}`, 'Audience note')).toBe(
+        `Actual log\n\nRemarks:\nAudience note\n\n${signature}`,
+      );
+    },
+  );
+  it('recognizes a CRLF signature and retains its identity and contact lines', () => {
+    const signature = 'BEST REGARDS\r\nSigned-in Agent\r\nDuty: branch@example.test';
+    const result = appendGroupRemarks(`Log\r\n\r\n${signature}`, 'Private note');
+    expect(result.indexOf('Private note')).toBeLessThan(result.indexOf('BEST REGARDS'));
+    expect(result.endsWith(signature)).toBe(true);
+  });
   it('retains the shared body unchanged when the exclusive note is deliberately empty', () => {
     expect(appendGroupRemarks(draft.bodyText, '')).toBe(draft.bodyText);
   });

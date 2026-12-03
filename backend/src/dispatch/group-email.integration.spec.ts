@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { EmailService } from '../email/email.service.js';
 import { EmailDeliveryService } from '../email/email-delivery.service.js';
+import { OperationalEmailSenderService } from '../email/operational-email-sender.service.js';
 import { EmailTemplateService } from '../email-templates/email-template.service.js';
 import { AttachmentsService } from '../attachments/attachments.service.js';
 import { PdfService } from '../pdf/pdf.service.js';
@@ -54,13 +55,14 @@ suite('Group email — isolated PostgreSQL, JSON mail and concurrent shifts', ()
           email: `group-${suffix}@example.test`,
           passwordHash: 'synthetic-unused',
           role: 'ADM',
+          operationalRole: 'SHIPPING_AGENT',
         },
       })
     ).id;
     branchId = (
       await db.branch.create({
         data: {
-          code: `G${suffix.slice(0, 6)}`,
+          code: `G${suffix.slice(0, 6).toUpperCase()}`,
           name: 'Synthetic Group Branch',
           emails: ['branch@example.test'],
         },
@@ -112,7 +114,12 @@ suite('Group email — isolated PostgreSQL, JSON mail and concurrent shifts', ()
     ).id;
     pedrId = (await db.pedr.create({ data: { nominationId, createdById: userId } })).id;
     delivery = new EmailDeliveryService(db);
-    mail = new EmailService(new ConfigService(), delivery);
+    const config = new ConfigService({
+      OPERATIONAL_EMAIL_SENDERS_JSON: JSON.stringify({
+        [`G${suffix.slice(0, 6).toUpperCase()}`]: { SHIPPING_AGENT: 'group-agent@example.test' },
+      }),
+    });
+    mail = new EmailService(config, new OperationalEmailSenderService(config, db), delivery);
     const attachments = {
       resolveForSend: jest.fn().mockResolvedValue([]),
       linkToEmailDispatch: jest.fn().mockResolvedValue(undefined),
@@ -191,6 +198,7 @@ suite('Group email — isolated PostgreSQL, JSON mail and concurrent shifts', ()
     await send();
     expect(mail.sentEmails).toHaveLength(1);
     expect(mail.sentEmails[0]).toMatchObject({
+      from: 'group-agent@example.test',
       to: ['group1@example.test'],
       cc: ['branch@example.test'],
     });
@@ -335,6 +343,50 @@ suite('Group email — isolated PostgreSQL, JSON mail and concurrent shifts', ()
       } else expect(mail.sentEmails[0]!.attachmentFilenames).toHaveLength(0);
     },
   );
+  it.each(['OPERATIONAL_UPDATE', 'SOF_INTERIM', 'SOF'] as const)(
+    'retains the original SMTP421 error through the %s dispatch path without replay',
+    async (subDocType) => {
+      const options = await service.options(nominationId, { subDocType });
+      const body = { ...base, subDocType, reportKey: options.reportKey };
+      const key = randomUUID();
+      const error = new Error('421 4.7.0 synthetic server: too many errors');
+      const smtp = jest.spyOn(mail, 'send').mockImplementationOnce(async () => {
+        await delivery.beforeSend();
+        throw error;
+      });
+      const before = smtp.mock.calls.length;
+      await expect(send(body, key)).rejects.toThrow('unconfirmed');
+      expect(await db.emailDispatch.findFirstOrThrow({ where: { pedrId } })).toMatchObject({
+        groupDeliveryState: 'UNCERTAIN',
+        error: error.message,
+        sentAt: null,
+      });
+      expect(await db.emailSendAttempt.findUniqueOrThrow({ where: { id: key } })).toMatchObject({
+        state: 'UNCERTAIN',
+        error: error.message,
+      });
+      await expect(send(body, key)).rejects.toThrow('unconfirmed');
+      await expect(send(body)).rejects.toThrow('unconfirmed');
+      expect(smtp.mock.calls.length - before).toBe(1);
+    },
+  );
+  it('previews and sends isolated notes above the uppercase PLC signature', async () => {
+    const signature = 'BEST REGARDS\nSigned-in Agent\nPLC\nDuty: branch@example.test';
+    const body = {
+      ...base,
+      bodyText: `Actual activities\n\n${signature}`,
+      groupRemarks: [{ groupId: groupIds[0]!, remarks: 'Terminal private' }],
+    };
+    const preview = await service.preview(nominationId, body);
+    expect(preview.items[0]!.bodyText).toContain(`Terminal private\n\n${signature}`);
+    expect(preview.items[0]!.bodyText).not.toContain('Commercial delay');
+    await send(body);
+    const html = mail.sentEmails[0]!.html!;
+    expect(html.indexOf('Terminal private')).toBeLessThan(html.indexOf('BEST REGARDS'));
+    expect(html).toContain('Signed-in Agent');
+    expect(html).toContain('branch@example.test');
+    expect(html).not.toContain('Commercial delay');
+  });
   it('keeps one SOF revision when the same report reaches another group', async () => {
     const subDocType = 'SOF';
     const options = await service.options(nominationId, { subDocType });
