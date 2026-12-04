@@ -58,6 +58,30 @@ describe('NominationInstructionsDocxService', () => {
     }
   });
 
+  it('fits body and header table grids inside the printable page with matching edges', () => {
+    const generated = new PizZip(new NominationInstructionsDocxService().render(SAMPLE));
+    const xml = generated.file('word/document.xml')!.asText();
+    const width = Number(xml.match(/<w:pgSz[^>]*w:w="(\d+)"/)![1]);
+    const margins = xml.match(/<w:pgMar[^>]*>/)![0];
+    const printable =
+      width -
+      Number(margins.match(/w:left="(\d+)"/)![1]) -
+      Number(margins.match(/w:right="(\d+)"/)![1]);
+    for (const part of [xml, generated.file('word/header2.xml')!.asText()]) {
+      for (const table of part.matchAll(/<w:tbl\b[\s\S]*?<\/w:tbl>/g)) {
+        const tableWidth = Number(table[0].match(/<w:tblW[^>]*w:w="(\d+)"/)![1]);
+        const grid = [...table[0].matchAll(/<w:gridCol w:w="(\d+)"/g)].reduce(
+          (sum, match) => sum + Number(match[1]),
+          0,
+        );
+        expect(tableWidth).toBe(printable);
+        expect(grid).toBe(tableWidth);
+      }
+    }
+    expect(xml).toContain('CUSTOMER REQUIREMENTS');
+    expect(xml).not.toContain('COSTUMER REQUIREMENTS');
+  });
+
   it('keeps the logo inline in its own header cell so it cannot cross the document title', () => {
     const generated = new PizZip(new NominationInstructionsDocxService().render(SAMPLE));
     const header = generated.file('word/header2.xml')?.asText() ?? '';

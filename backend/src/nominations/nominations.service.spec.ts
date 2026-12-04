@@ -885,9 +885,9 @@ describe('NominationsService', () => {
       await service.generateNominationInstructions(NOM_ID);
       expect(mockNominationInstructionsDocx.render).toHaveBeenCalledWith(
         expect.objectContaining({
-          firstMessage: 'Client: First recipient\nGroup: Assigned first\nfirst@example.test',
+          firstMessage: 'first@example.test',
           secondMessage: '—',
-          thirdMessage: 'Client: Third recipient\nNo email group assigned for this message.',
+          thirdMessage: '—',
         }),
       );
     });
@@ -917,10 +917,10 @@ describe('NominationsService', () => {
       await service.generateNominationInstructions(NOM_ID);
       expect(mockNominationInstructionsDocx.render).toHaveBeenCalledWith(
         expect.objectContaining({
-          firstMessage: 'Group: Group 1\ngroup1@example.test',
-          secondMessage: 'Group: Group 2\ngroup2@example.test',
-          thirdMessage: 'Group: Group 3\ngroup3@example.test',
-          ccMessage: 'Group: Group 4\ngroup4@example.test',
+          firstMessage: 'group1@example.test',
+          secondMessage: 'group2@example.test',
+          thirdMessage: 'group3@example.test',
+          ccMessage: 'group4@example.test',
           nominationInstructions: 'Full standing instructions',
         }),
       );
@@ -952,13 +952,45 @@ describe('NominationsService', () => {
       await service.generateNominationInstructions(NOM_ID);
       expect(mockNominationInstructionsDocx.render).toHaveBeenCalledWith(
         expect.objectContaining({
-          firstMessage: 'Group: Selected override\nfirst@example.test\nother@example.test',
-          ccMessage: 'Group: Fleet group\nfleet@example.test',
+          firstMessage: 'first@example.test\nother@example.test',
+          ccMessage: 'fleet@example.test',
         }),
       );
       expect(JSON.stringify(fixture)).toBe(original);
       expect(mockPrisma.nomination.update).not.toHaveBeenCalled();
       expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('independent OPS instruction defaults', () => {
+    it('maps each OPS textarea to its own template field without ADM content or mutation', async () => {
+      const fixture = nominationInstructionsFixture();
+      const client = {
+        ...fixture.client,
+        instructions: 'OPS CUSTOMER',
+        operationalSpecialRequirements: 'OPS SPECIAL',
+        operationalPortCostsBilling: 'OPS PORT',
+        operationalCommercialOperatorBilling: 'OPS COMMERCIAL',
+        operationalTechnicalManagementBilling: 'OPS TECH',
+        administrativePortCostInstructions: 'ADM SPECIAL PORT',
+        administrativePortCostsBilling: 'ADM BILLING PORT',
+      };
+      const original = JSON.stringify(client);
+      mockPrisma.nomination.findUnique.mockResolvedValue({ ...fixture, client });
+      await service.generateNominationInstructions(NOM_ID);
+      expect(mockNominationInstructionsDocx.render).toHaveBeenCalledWith(
+        expect.objectContaining({
+          nominationInstructions: 'OPS CUSTOMER',
+          nominationNotes: 'OPS SPECIAL',
+          portCosts: 'OPS PORT',
+          commercialOperator: 'OPS COMMERCIAL',
+          technicalManager: 'OPS TECH',
+        }),
+      );
+      expect(JSON.stringify(mockNominationInstructionsDocx.render.mock.calls)).not.toContain(
+        'ADM ',
+      );
+      expect(JSON.stringify(client)).toBe(original);
     });
   });
 
@@ -1235,8 +1267,8 @@ describe('NominationsService', () => {
       await service.generateNominationInstructions(NOM_ID);
       expect(mockNominationInstructionsDocx.render).toHaveBeenCalledWith(
         expect.objectContaining({
-          firstMessage: 'Group: First override\nfirst-override@example.test',
-          ccMessage: 'Group: Copy override\ncopy-override@example.test',
+          firstMessage: 'first-override@example.test',
+          ccMessage: 'copy-override@example.test',
         }),
       );
     });

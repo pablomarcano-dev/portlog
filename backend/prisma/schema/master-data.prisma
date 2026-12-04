@@ -301,6 +301,13 @@ model Client {
   entityType           ClientEntityType    @default(CLIENT)
   emails               String[]            @default([])
   instructions         String?             @db.Text
+  operationalSpecialRequirements String? @db.Text
+  operationalPortCostsBilling String? @db.Text
+  operationalCommercialOperatorBilling String? @db.Text
+  operationalTechnicalManagementBilling String? @db.Text
+  administrativePortCostsBilling String? @db.Text
+  administrativeOwnerExpensesBilling String? @db.Text
+  administrativeTechnicalManagementBilling String? @db.Text
   administrativePortCostInstructions            String? @db.Text
   administrativeOwnerExpensesInstructions       String? @db.Text
   administrativeTechnicalManagementInstructions String? @db.Text

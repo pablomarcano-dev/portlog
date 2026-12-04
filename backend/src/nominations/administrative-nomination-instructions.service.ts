@@ -9,6 +9,9 @@ import { AdministrativeNominationInstructionsDocxService } from './administrativ
 import { resolveNominationReference } from '@portlog/schemas';
 
 const clientInstructions = {
+  administrativePortCostsBilling: true,
+  administrativeOwnerExpensesBilling: true,
+  administrativeTechnicalManagementBilling: true,
   administrativePortCostInstructions: true,
   administrativeOwnerExpensesInstructions: true,
   administrativeTechnicalManagementInstructions: true,
@@ -86,7 +89,14 @@ export class AdministrativeNominationInstructionsService {
       const row = nomination.administrativeBillingRecipients.find(
         (recipient) => recipient.category === category,
       );
-      if (!row) return 'MISSING' as const;
+      if (!row) {
+        const defaults = {
+          PORT_COSTS: client?.administrativePortCostsBilling,
+          OWNER_EXPENSES: client?.administrativeOwnerExpensesBilling,
+          TECHNICAL_MANAGEMENT: client?.administrativeTechnicalManagementBilling,
+        };
+        return populated(defaults[category as keyof typeof defaults]);
+      }
       return row.clientName.trim() && row.addressText.trim()
         ? ('POPULATED' as const)
         : ('INCOMPLETE' as const);
@@ -146,9 +156,13 @@ export class AdministrativeNominationInstructionsService {
       dwt: (nomination.sdwt ?? vessel.dwt)?.toString() ?? '',
       loa: loa?.toFixed(Math.max(2, loa.decimalPlaces())) ?? '',
       municipality: nomination.opPort?.municipality ?? '',
-      portCostsBilling: billing.get('PORT_COSTS') ?? '',
-      ownerExpensesBilling: billing.get('OWNER_EXPENSES') ?? '',
-      technicalManagementBilling: billing.get('TECHNICAL_MANAGEMENT') ?? '',
+      portCostsBilling: billing.get('PORT_COSTS') ?? client?.administrativePortCostsBilling ?? '',
+      ownerExpensesBilling:
+        billing.get('OWNER_EXPENSES') ?? client?.administrativeOwnerExpensesBilling ?? '',
+      technicalManagementBilling:
+        billing.get('TECHNICAL_MANAGEMENT') ??
+        client?.administrativeTechnicalManagementBilling ??
+        '',
     });
 
     return {

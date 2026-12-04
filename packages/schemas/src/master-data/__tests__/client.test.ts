@@ -51,6 +51,28 @@ describe('canonical Client and Contact fields', () => {
       administrativeOwnerExpensesInstructions: null,
     });
   });
+  it('retains and independently clears every OPS/ADM NI textarea', () => {
+    const fields = [
+      'operationalSpecialRequirements',
+      'operationalPortCostsBilling',
+      'operationalCommercialOperatorBilling',
+      'operationalTechnicalManagementBilling',
+      'administrativePortCostsBilling',
+      'administrativeOwnerExpensesBilling',
+      'administrativeTechnicalManagementBilling',
+    ] as const;
+    const payload = Object.fromEntries(
+      fields.map((field, i) => [field, `  Section ${i}\nSecond line  `]),
+    );
+    const created = ClientCreateSchema.parse({ name: 'Synthetic NI client', ...payload });
+    fields.forEach((field, i) => expect(created[field]).toBe(`Section ${i}\nSecond line`));
+    expect(ClientUpdateSchema.parse({ operationalSpecialRequirements: '' })).toEqual({
+      operationalSpecialRequirements: null,
+    });
+    expect(ClientUpdateSchema.parse({ administrativeOwnerExpensesBilling: ' ' })).toEqual({
+      administrativeOwnerExpensesBilling: null,
+    });
+  });
   it('rejects duplicate address purposes and unlabelled Other addresses', () => {
     expect(
       ClientCreateSchema.safeParse({
