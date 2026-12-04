@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Stack, Text, Button, Divider } from '@mantine/core';
+import { Stack, Group, Text, Button, Divider } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import type { NominationParcelRead, SubDocType } from '@portlog/schemas';
 import { EmailComposeDrawer } from './EmailComposeDrawer';
@@ -37,7 +37,6 @@ interface SubDocAction {
 }
 
 const ACTIONS: SubDocAction[] = [
-  { type: 'OPERATIONAL_MODES', label: 'Operational Update', subjectTemplate: () => '' },
   {
     type: 'ACKNOWLEDGEMENT',
     label: 'Acknowledgement',
@@ -55,25 +54,21 @@ const ACTIONS: SubDocAction[] = [
     subjectTemplate: () => '',
   },
   {
-    type: 'ETA_RECAP',
-    label: 'ETA’s Recaps',
-    subjectTemplate: (v) => `${v} — E.T.A's Recaps & N.O.R. Tendered`,
+    type: 'NOR',
+    label: 'NOR',
+    subjectTemplate: (v) => `Notice of Readiness — ${v}`,
   },
   {
-    type: 'CARGO_UPDATE',
-    label: 'Cargo Update',
-    subjectTemplate: (v) => `Cargo Update — ${v}`,
+    type: 'ETA_RECAP',
+    label: "ETA's Recaps",
+    subjectTemplate: (v) => `${v} — E.T.A's Recaps & N.O.R. Tendered`,
   },
   {
     type: 'SOF',
     label: 'Statement of Facts',
     subjectTemplate: (v) => `Statement of Facts — ${v}`,
   },
-  {
-    type: 'NOR',
-    label: 'NOR',
-    subjectTemplate: (v) => `Notice of Readiness — ${v}`,
-  },
+  { type: 'OPERATIONAL_MODES', label: 'Operational Update', subjectTemplate: () => '' },
 ];
 
 // ---------------------------------------------------------------------------
@@ -118,9 +113,6 @@ export function EmailActionsPanel({
       setOperationalUpdateOpen(true);
     } else if (type === 'ETA') {
       setEtaOpen(true);
-    } else if (type === 'CARGO_UPDATE') {
-      setCargoUpdateDefaults(undefined);
-      setCargoUpdateOpen(true);
     } else if (type === 'SOF') {
       openSof();
     } else {
@@ -142,24 +134,24 @@ export function EmailActionsPanel({
         </Text>
         <Divider />
 
-        {ACTIONS.map((action) => (
-          <Button
-            key={action.type}
-            variant="light"
-            size="xs"
-            fullWidth
-            disabled={action.future}
-            onClick={() => !action.future && handleActionClick(action.type)}
-            styles={{ root: { justifyContent: 'flex-start' } }}
-          >
-            {action.label}
-            {action.future && (
-              <Text component="span" size="xs" c="dimmed" ml={4}>
-                (soon)
-              </Text>
-            )}
-          </Button>
-        ))}
+        <Group gap="xs" wrap="wrap" role="toolbar" aria-label="Nomination actions">
+          {ACTIONS.map((action) => (
+            <Button
+              key={action.type}
+              variant="light"
+              size="xs"
+              disabled={action.future}
+              onClick={() => !action.future && handleActionClick(action.type)}
+            >
+              {action.label}
+              {action.future && (
+                <Text component="span" size="xs" c="dimmed" ml={4}>
+                  (soon)
+                </Text>
+              )}
+            </Button>
+          ))}
+        </Group>
       </Stack>
 
       <OperationalUpdateModal

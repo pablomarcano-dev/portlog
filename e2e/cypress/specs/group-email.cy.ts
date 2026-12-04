@@ -15,7 +15,6 @@ const api = () => Cypress.env('API_URL') as string;
 const auth = () => ({ Authorization: `Bearer ${Cypress.env('ACCESS_TOKEN') as string}` });
 function openComposer() {
   cy.visit(`/nominations/${fixture.nominationId}`);
-  cy.get('button[aria-controls="nomination-actions-content"]').click();
   cy.contains('button', /^Operational Update$/).click();
   cy.get('input[placeholder="Select current operation"]').click();
   cy.contains('[role="option"]', 'At anchor — Update at Anchor').click();
