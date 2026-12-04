@@ -62,7 +62,6 @@ function NominationDetail({ id }: { id: string }) {
   const [messagesOpen, setMessagesOpen] = useState(false);
   const [branchDocsOpen, setBranchDocsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [actionsOpen, setActionsOpen] = useState(false);
 
   if (isLoading) {
     return (
@@ -276,6 +275,16 @@ function NominationDetail({ id }: { id: string }) {
 
             <Divider />
 
+            {pedr && (
+              <EmailActionsPanel
+                nominationId={nomination.id}
+                opPortId={nomination.opPortId}
+                pedrId={pedr.id}
+                vesselName={nomination.shipParticular.name}
+                parcels={nomination.parcels as NominationParcel[]}
+              />
+            )}
+
             {/* Client list section — collapsible */}
             {canManage && (
               <Stack gap={0}>
@@ -399,35 +408,13 @@ function NominationDetail({ id }: { id: string }) {
             )}
 
             <Divider my="sm" />
-            <Stack gap={0}>
-              <NominationSectionHeader
-                label="Actions"
-                expanded={actionsOpen}
-                controls="nomination-actions-content"
-                onToggle={() => setActionsOpen((o) => !o)}
-                compact
-              />
-              <Collapse id="nomination-actions-content" in={actionsOpen}>
-                <Box pt="xs">
-                  <NominationInstructionsAction
-                    nominationId={nomination.id}
-                    reference={nomination.administrativeSnOt ?? nomination.snOt}
-                    nominationSavePending={updateNomination.isPending}
-                    client={nomination.client ?? nomination.charterer}
-                    disabled={isReadOnly}
-                  />
-                  {pedr && (
-                    <EmailActionsPanel
-                      nominationId={nomination.id}
-                      opPortId={nomination.opPortId}
-                      pedrId={pedr.id}
-                      vesselName={nomination.shipParticular.name}
-                      parcels={nomination.parcels as NominationParcel[]}
-                    />
-                  )}
-                </Box>
-              </Collapse>
-            </Stack>
+            <NominationInstructionsAction
+              nominationId={nomination.id}
+              reference={nomination.administrativeSnOt ?? nomination.snOt}
+              nominationSavePending={updateNomination.isPending}
+              client={nomination.client ?? nomination.charterer}
+              disabled={isReadOnly}
+            />
           </Box>
         )}
       </Box>

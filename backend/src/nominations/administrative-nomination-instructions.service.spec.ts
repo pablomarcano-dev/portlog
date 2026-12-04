@@ -94,6 +94,33 @@ describe('AdministrativeNominationInstructionsService', () => {
     });
   });
 
+  it('uses independent ADM defaults only where no voyage billing snapshot exists', async () => {
+    findUnique.mockResolvedValue({
+      ...fixture,
+      client: {
+        ...fixture.client,
+        operationalSpecialRequirements: 'OPS SPECIAL',
+        operationalPortCostsBilling: 'OPS PORT',
+        administrativePortCostsBilling: 'ADM PORT DEFAULT',
+        administrativeOwnerExpensesBilling: 'ADM OWNER DEFAULT',
+        administrativeTechnicalManagementBilling: 'ADM TECH DEFAULT',
+      },
+    });
+    await service.generate('nomination-id');
+    expect(render).toHaveBeenCalledWith(
+      expect.objectContaining({
+        portCostsBilling: 'Port payer\nPort fiscal address',
+        ownerExpensesBilling: 'ADM OWNER DEFAULT',
+        technicalManagementBilling: 'Tech payer\nAddress\nFloor 2',
+      }),
+    );
+    expect(JSON.stringify(render.mock.calls)).not.toContain('OPS ');
+    const diagnostics = await service.diagnostics('nomination-id');
+    expect(diagnostics.checks.find((c) => c.field === 'OWNER_EXPENSES_BILLING')?.status).toBe(
+      'POPULATED',
+    );
+  });
+
   it('supports legacy records with only a charterer and the original nomination ETA', async () => {
     findUnique.mockResolvedValue({
       ...fixture,

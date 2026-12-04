@@ -65,7 +65,6 @@ function openPreview(kind: 'operational' | 'administrative', invalid = false) {
         '::-webkit-scrollbar{width:17px;height:17px}::-webkit-scrollbar-thumb{background:#888}';
       doc.head.appendChild(style);
     });
-    cy.get('button[aria-controls="nomination-actions-content"]').click();
     cy.get(`[aria-label="Preview ${title}"]`).click();
     cy.wait('@preview');
   });

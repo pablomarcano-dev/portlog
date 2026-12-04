@@ -1115,19 +1115,11 @@ export class NominationsService {
           : [{ name: '', groups: client.emailGroups }];
       return (
         sources
-          .map(({ name, groups }) => {
+          .flatMap(({ groups }) => {
             const group = groups.find((assignment) => assignment.slot === slot)?.emailGroup;
-            return [
-              ...(name ? [`Client: ${name}`] : []),
-              ...(group
-                ? [`Group: ${group.name}`, ...group.members.map((member) => member.email)]
-                : name
-                  ? ['No email group assigned for this message.']
-                  : []),
-            ].join('\n');
+            return group?.members.map((member) => member.email) ?? [];
           })
-          .filter(Boolean)
-          .join('\n\n') || '—'
+          .join('\n') || '—'
       );
     };
 
@@ -1177,6 +1169,7 @@ export class NominationsService {
       ccMessage: groupText('CC_MESSAGE'),
       nominationInstructions: client.instructions?.trim() || '—',
       nominationNotes:
+        client.operationalSpecialRequirements?.trim() ||
         uniqueNonBlank([
           nomination.subject,
           `Nomination date: ${formatInstructionDate(nomination.dateNominated)}`,
@@ -1188,27 +1181,34 @@ export class NominationsService {
           nomination.broker ? `Broker: ${nomination.broker}` : null,
           nomination.boardingClerk ? `Boarding clerk: ${nomination.boardingClerk}` : null,
           nomination.inspector ? `Inspector: ${nomination.inspector}` : null,
-        ]).join('\n') || '—',
+        ]).join('\n') ||
+        '—',
       portCosts:
+        client.operationalPortCostsBilling?.trim() ||
         uniqueNonBlank([
           client.name,
           addressFor(client.addresses, 'BILLING', 'TAX'),
           nomination.referenceNo ? `Reference: ${nomination.referenceNo}` : null,
           clientChannels.length ? `Contact: ${clientChannels.join(' / ')}` : null,
           ...clientContactLines,
-        ]).join('\n') || '—',
+        ]).join('\n') ||
+        '—',
       commercialOperator:
+        client.operationalCommercialOperatorBilling?.trim() ||
         uniqueNonBlank([
           charterer?.name,
           charterer?.referenceNo ? `Reference: ${charterer.referenceNo}` : null,
           charterer?.proforma ? `Proforma: ${charterer.proforma}` : null,
-        ]).join('\n') || '—',
+        ]).join('\n') ||
+        '—',
       technicalManager:
+        client.operationalTechnicalManagementBilling?.trim() ||
         uniqueNonBlank([
           operator?.name ?? nomination.shipParticular.operator?.name,
           operator?.referenceNo ? `Reference: ${operator.referenceNo}` : null,
           operator?.proforma ? `Proforma: ${operator.proforma}` : null,
-        ]).join('\n') || '—',
+        ]).join('\n') ||
+        '—',
     };
 
     const buffer = this.nominationInstructionsDocx.render(context);
