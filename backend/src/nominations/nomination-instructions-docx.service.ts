@@ -25,7 +25,12 @@ export class NominationInstructionsDocxService {
       nullGetter: () => '—',
     });
 
-    document.render(data);
+    // An explicit empty string bypasses Docxtemplater's nullGetter. Keep the
+    // placeholder in the document only; never write it into operational data.
+    const displayData = Object.fromEntries(
+      Object.entries(data).map(([key, value]) => [key, value.trim() ? value : '—']),
+    );
+    document.render(displayData);
 
     return document.getZip().generate({
       type: 'nodebuffer',

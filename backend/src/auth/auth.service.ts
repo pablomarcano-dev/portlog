@@ -160,7 +160,10 @@ export class AuthService {
 
   private async completeLogin(user: SafeUser, ctx: LoginContext): Promise<LoginResult> {
     const email = user.email;
-    const branchId = resolveBranchContext(user);
+    // Fleet Managers work nationally. The primary branch remains account data,
+    // but must not hide their nominations in other branches after signing in.
+    // An explicit branch selected during this session still survives refresh.
+    const branchId = resolveBranchContext(user, user.role === 'FLT' ? null : undefined);
     const payload: JwtPayload = {
       branchId,
       sub: user.id,

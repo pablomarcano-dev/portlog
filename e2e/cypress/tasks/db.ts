@@ -52,6 +52,20 @@ export async function seedNiPreviewFixture(): Promise<{ nominationId: string }> 
   return { nominationId: nomination.id };
 }
 
+export async function seedFleetBranchFixture() {
+  const { shipParticularId, branchId: primaryBranchId } = await seedNominationFixture();
+  const other = await prisma.branch.upsert({
+    where: { code: 'E2M' },
+    update: {},
+    create: { name: 'Synthetic Other Branch', code: 'E2M' },
+  });
+  await prisma.user.update({
+    where: { username: 'e2e-fleet' },
+    data: { branchId: primaryBranchId },
+  });
+  return { shipParticularId, primaryBranchId, otherBranchId: other.id };
+}
+
 export async function resetDb(): Promise<null> {
   // Physical table names, not model names: every model here carries an @@map to
   // snake_case plural. This read "audit_log", "Flag", "Activity", "Cargo",

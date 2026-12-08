@@ -26,6 +26,44 @@ const SAMPLE = {
 };
 
 describe('NominationInstructionsDocxService', () => {
+  it('displays dashes for explicitly blank fields without changing the source data', () => {
+    const data = {
+      ...SAMPLE,
+      owner: '',
+      operator: '   ',
+      secondMessage: '\n',
+      thirdMessage: '\t',
+      commercialOperator: '',
+      technicalManager: ' \n ',
+    };
+    const original = { ...data };
+    const xml = new PizZip(new NominationInstructionsDocxService().render(data))
+      .file('word/document.xml')!
+      .asText();
+    const text = xml.replace(/<[^>]+>/g, '');
+    expect(text).toContain('OWNER:—');
+    expect(text).toContain('OPERATOR:—');
+    expect(xml.match(/>—<\/w:t>/g)?.length).toBeGreaterThanOrEqual(6);
+    expect(text).toContain('first@example.com');
+    expect(text).toContain('Template Client');
+    expect(data).toEqual(original);
+  });
+
+  it('retains nonblank scalar values including zero and uses dashes for absent fields', () => {
+    const xml = new PizZip(
+      new NominationInstructionsDocxService().render({
+        vessel: 'SYNTHETIC EMPTY FIELD QA',
+        operations: '0',
+      }),
+    )
+      .file('word/document.xml')!
+      .asText();
+    expect(xml).toContain('SYNTHETIC EMPTY FIELD QA');
+    expect(xml).toContain('>0</w:t>');
+    expect(xml.match(/>—<\/w:t>/g)?.length).toBeGreaterThan(10);
+    expect(xml).not.toMatch(/\{[A-Za-z]+\}/);
+  });
+
   it('fills the supplied Word template and preserves its embedded document furniture', () => {
     const service = new NominationInstructionsDocxService();
     const output = service.render(SAMPLE);
