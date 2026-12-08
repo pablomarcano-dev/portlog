@@ -47,7 +47,10 @@ const mockPrisma = {
     }),
     update: jest.fn(),
   },
-  branch: { findUnique: jest.fn().mockResolvedValue({ id: 'mbo' }) },
+  branch: {
+    findUnique: jest.fn().mockResolvedValue({ id: 'mbo' }),
+    findMany: jest.fn().mockResolvedValue([]),
+  },
   refreshToken: {
     create: jest.fn(),
     findUnique: jest.fn(),
@@ -106,6 +109,38 @@ describe('AuthService', () => {
   // login — happy path
   // -------------------------------------------------------------------------
   describe('login', () => {
+    it('opens a Fleet Manager nationally while retaining the primary branch as account data', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue({
+        id: mockUser.id,
+        passwordHash: await bcrypt.hash('password123', 12),
+        isActive: true,
+      });
+      mockUsersService.findById.mockResolvedValue({ ...mockUser, role: 'FLT' });
+      mockPrisma.refreshToken.create.mockResolvedValue(mockRefreshToken);
+
+      const result = await service.login('fleet@example.test', 'password123', {
+        email: 'fleet@example.test',
+        ip: '127.0.0.1',
+        userAgent: 'jest',
+      });
+
+      expect(result?.loginResponse?.user).toMatchObject({
+        role: 'FLT',
+        branchId: null,
+        primaryBranchId: 'plc',
+      });
+      expect(mockJwtService.sign).toHaveBeenCalledWith(
+        expect.objectContaining({ role: 'FLT', branchId: null }),
+      );
+      expect(mockPrisma.refreshToken.create).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ branchId: null }) }),
+      );
+      expect(mockPrisma.user.update).toHaveBeenCalledWith({
+        where: { id: mockUser.id },
+        data: { lastLoginAt: expect.any(Date) },
+      });
+    });
+
     it('returns loginResponse + rawRefreshToken on valid credentials', async () => {
       mockPrisma.user.findUnique.mockResolvedValue({
         id: mockUser.id,
@@ -125,6 +160,7 @@ describe('AuthService', () => {
       expect(result).not.toBeNull();
       expect(result?.loginResponse?.accessToken).toBe('mock.jwt.token');
       expect(result?.loginResponse?.user.email).toBe(mockUser.email);
+      expect(result?.loginResponse?.user.branchId).toBe('plc');
       expect(result?.rawRefreshToken).toBeDefined();
       // Raw token must be a 64-char hex string (32 bytes)
       expect(result?.rawRefreshToken).toMatch(/^[0-9a-f]{64}$/);
@@ -304,6 +340,15 @@ describe('session branch switching', () => {
     expect(mockJwtService.sign).toHaveBeenCalledWith(
       expect.objectContaining({ branchId: 'mbo', role: 'OPS' }),
     );
+  });
+  it.each([null, 'mbo'])('retains Fleet Manager context %s across refresh', async (branchId) => {
+    mockUsersService.findById.mockResolvedValue({ ...user, role: 'FLT' });
+    mockPrisma.refreshToken.findUnique.mockResolvedValue({ ...mockRefreshToken, branchId });
+    await service.refresh('raw', { ip: '', userAgent: '' });
+    expect(mockJwtService.sign).toHaveBeenCalledWith(
+      expect.objectContaining({ branchId, role: 'FLT' }),
+    );
+    expect(mockPrisma.user.update).not.toHaveBeenCalled();
   });
   it('resolves username login separately from email', async () => {
     mockPrisma.user.findUnique.mockResolvedValue(null);

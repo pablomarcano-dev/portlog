@@ -1,4 +1,4 @@
-import { useCurrentUser } from '../../../lib/auth/queries';
+import { useCurrentUser, useSwitchBranch } from '../../../lib/auth/queries';
 import { readNominationDraft } from '../../../features/nominations/nominationDraft';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { Stack, Group, Title, Button, Alert, Pagination, Text, Switch } from '@mantine/core';
@@ -21,6 +21,7 @@ export const Route = createFileRoute('/_protected/nominations/')({
 function NominationListPage() {
   const navigate = useNavigate();
   const { data: user } = useCurrentUser();
+  const switchBranch = useSwitchBranch();
   let hasPending = false;
   try {
     hasPending = !!user && readNominationDraft(localStorage, user.id) !== null;
@@ -62,6 +63,42 @@ function NominationListPage() {
           </Button>
         )}
       </Group>
+
+      {hasManagementAccess(user) && user?.branchId && (
+        <Alert color="blue" title="Branch filter is active">
+          <Group justify="space-between" gap="sm">
+            <Text size="sm">
+              Showing {user.branchCode ?? 'the selected branch'} nominations only. Nominations from
+              other branches are hidden from this list.
+            </Text>
+            <Button
+              variant="light"
+              size="xs"
+              loading={switchBranch.isPending}
+              onClick={() => {
+                void switchBranch
+                  .mutateAsync(null)
+                  .then(() =>
+                    navigate({
+                      to: '/nominations',
+                      search: { page: 1, pageSize: search.pageSize },
+                    }),
+                  )
+                  .catch(() => {
+                    /* The error below keeps the current branch visible. */
+                  });
+              }}
+            >
+              Show all branches
+            </Button>
+          </Group>
+          {switchBranch.isError && (
+            <Text size="sm" c="red" mt="xs">
+              Could not change branch. Please try again.
+            </Text>
+          )}
+        </Alert>
+      )}
 
       <NominationFilters
         status={search.status}
