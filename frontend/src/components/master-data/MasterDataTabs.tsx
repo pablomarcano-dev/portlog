@@ -1,5 +1,5 @@
 import { useRouterState, useNavigate } from '@tanstack/react-router';
-import { Group, Text, UnstyledButton } from '@mantine/core';
+import { Select, Title } from '@mantine/core';
 
 interface TabDef {
   label: string;
@@ -35,37 +35,18 @@ export function MasterDataTabs() {
   const currentPath = routerState.location.pathname;
 
   return (
-    <Group
-      gap={0}
-      style={{
-        borderBottom: '1px solid var(--mantine-color-gray-3)',
-        overflowX: 'auto',
-        flexWrap: 'nowrap',
-      }}
-    >
-      {TABS.map((tab) => {
-        const isActive = currentPath.startsWith(tab.path);
-        return (
-          <UnstyledButton
-            key={tab.path}
-            px="md"
-            py="sm"
-            style={{
-              borderBottom: isActive
-                ? '2px solid var(--mantine-color-blue-6)'
-                : '2px solid transparent',
-              color: isActive ? 'var(--mantine-color-blue-7)' : 'var(--mantine-color-gray-7)',
-              whiteSpace: 'nowrap',
-            }}
-            onClick={() => void navigate({ to: tab.path as '/' })}
-            aria-current={isActive ? 'page' : undefined}
-          >
-            <Text size="sm" fw={isActive ? 600 : 400}>
-              {tab.label}
-            </Text>
-          </UnstyledButton>
-        );
-      })}
-    </Group>
+    <div className="directory-bar">
+      <Title order={3}>Master Data</Title>
+      <Select
+        searchable
+        aria-label="Record category"
+        value={currentPath.replace(/\/$/, '')}
+        allowDeselect={false}
+        data={TABS.map((tab) => ({ value: tab.path, label: tab.label }))}
+        onChange={(value) => {
+          if (value) void navigate({ to: value as '/' });
+        }}
+      />
+    </div>
   );
 }

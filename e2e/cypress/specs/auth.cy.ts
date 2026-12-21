@@ -66,6 +66,7 @@ describe('Auth flows', () => {
   it('Login as OPS, click logout button → redirected to /login', () => {
     cy.loginAsOPS();
     cy.visit('/');
+    cy.get('[aria-label="Account menu"]').click();
     cy.contains('button', 'Logout').click();
     cy.url().should('include', '/login');
   });
@@ -73,6 +74,7 @@ describe('Auth flows', () => {
   it('After logout, cy.visit("/") → redirected to /login', () => {
     cy.loginAsOPS();
     cy.visit('/');
+    cy.get('[aria-label="Account menu"]').click();
     cy.contains('button', 'Logout').click();
     cy.url().should('include', '/login');
     cy.visit('/');

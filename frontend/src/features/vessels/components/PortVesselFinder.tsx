@@ -3,7 +3,6 @@ import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import {
   Badge,
   Button,
-  Center,
   Checkbox,
   Container,
   Group,
@@ -318,9 +317,16 @@ export function PortVesselFinder() {
   return (
     <Container size="xl" py="lg">
       <Stack gap="lg">
-        <Title order={2}>Port Vessel Finder</Title>
+        <div>
+          <Title order={2}>Port Vessel Finder</Title>
+          <Text c="dimmed" size="sm">
+            Select a port to explore arrivals, anchored vessels and departures.
+          </Text>
+        </div>
 
-        <PortAutocomplete onPortSelect={handlePortSelect} selectedPort={selectedPort} />
+        <div className="panel port-search">
+          <PortAutocomplete onPortSelect={handlePortSelect} selectedPort={selectedPort} />
+        </div>
 
         {/* FIX 11: Port info bar */}
         {selectedPort && (
@@ -353,13 +359,7 @@ export function PortVesselFinder() {
           </Group>
         )}
 
-        {!selectedPort && (
-          <Center py="xl">
-            <Text c="dimmed" size="sm">
-              Search and select a port to see vessels in its vicinity.
-            </Text>
-          </Center>
-        )}
+        {!selectedPort && <div className="empty-port" aria-hidden="true" />}
 
         {selectedPort && (
           <>

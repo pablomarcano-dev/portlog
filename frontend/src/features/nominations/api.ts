@@ -22,6 +22,7 @@ import { z } from 'zod';
 export const nominationsApi = {
   list: async (q: Partial<NominationListSearch>): Promise<NominationListResponse> => {
     const params = new URLSearchParams();
+    if (q.scope) params.set('scope', q.scope);
     if (q.status) params.set('status', q.status);
     if (q.portId) params.set('portId', q.portId);
     if (q.country) params.set('country', q.country);

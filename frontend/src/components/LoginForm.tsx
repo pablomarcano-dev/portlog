@@ -62,35 +62,45 @@ export function LoginForm() {
 
   if (challenge)
     return (
-      <EmailCodeForm
-        challenge={challenge}
-        loading={verify.isPending}
-        error={authError}
-        onCancel={() => {
-          setChallenge(null);
-          setAuthError(null);
-        }}
-        onVerify={async (code) => {
-          setAuthError(null);
-          try {
-            await verify.mutateAsync({ challengeId: challenge.challengeId, code });
-            await enterApp();
-          } catch (err) {
-            setAuthError(
-              err instanceof ApiError && err.status === 429
-                ? 'Too many attempts. Please try again later.'
-                : 'Invalid or expired code. Check the email or start again.',
-            );
-          }
-        }}
-      />
+      <>
+        <h1>Verify your email</h1>
+        <EmailCodeForm
+          challenge={challenge}
+          loading={verify.isPending}
+          error={authError}
+          onCancel={() => {
+            setChallenge(null);
+            setAuthError(null);
+          }}
+          onVerify={async (code) => {
+            setAuthError(null);
+            try {
+              await verify.mutateAsync({ challengeId: challenge.challengeId, code });
+              await enterApp();
+            } catch (err) {
+              setAuthError(
+                err instanceof ApiError && err.status === 429
+                  ? 'Too many attempts. Please try again later.'
+                  : 'Invalid or expired code. Check the email or start again.',
+              );
+            }
+          }}
+        />
+      </>
     );
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
-      <Stack gap="md">
+      <Stack gap="lg">
+        <div>
+          <h1>Sign in</h1>
+          <Text c="dimmed" size="sm">
+            Use your Portlog account to access your workspace.
+          </Text>
+        </div>
         <TextInput
           label="Username or email"
+          placeholder="Enter your username or email"
           autoComplete="username"
           autoCapitalize="none"
           autoCorrect="off"
@@ -99,6 +109,7 @@ export function LoginForm() {
         />
         <PasswordInput
           label="Password"
+          placeholder="Enter your password"
           autoComplete="current-password"
           error={errors.password?.message}
           {...register('password')}

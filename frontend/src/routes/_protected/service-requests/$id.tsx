@@ -143,7 +143,7 @@ function ServiceRequestDetailPage() {
       currentUser.branchId === request.branchId);
 
   return (
-    <Stack p="xl" gap="md">
+    <Stack className="work-page">
       <Group justify="space-between" align="flex-start">
         <div>
           <Group gap="sm" align="center">

@@ -37,7 +37,7 @@ describe('Activities CRUD — E2E-S4', () => {
   it('1. navigates to /master-data/activities and list panel renders', () => {
     cy.url().should('include', '/master-data/activities');
     // Left rail exists with "Flash Search" label
-    cy.contains('Flash Search').should('be.visible');
+    cy.contains('Search all records').should('be.visible');
   });
 
   // ── 2. Flash Search input visible ────────────────────────────────────────────

@@ -59,7 +59,7 @@ export function ButtonBar({
           disabled={!canNavigate}
           title="Prior record"
         >
-          Prior
+          Previous
         </Button>
         <Button
           variant="default"
@@ -113,7 +113,7 @@ export function ButtonBar({
           Cancel
         </Button>
         <Button size="xs" type="submit" loading={isSubmitting} title="Accept / Save">
-          Accept
+          Save changes
         </Button>
       </Group>
 

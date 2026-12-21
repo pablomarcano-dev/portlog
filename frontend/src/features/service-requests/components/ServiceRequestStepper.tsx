@@ -205,9 +205,19 @@ export function ServiceRequestStepper({
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={handleSubmit((values) => onSubmit(values))} noValidate>
+      <form
+        className="request-form panel"
+        onSubmit={handleSubmit((values) => onSubmit(values))}
+        noValidate
+      >
         <Stack gap="lg">
-          <Title order={3}>{SERVICE_REQUEST_TYPE_LABELS[type].en}</Title>
+          <Group justify="space-between">
+            <Title order={3}>{SERVICE_REQUEST_TYPE_LABELS[type].en}</Title>
+            <Text size="sm" fw={600} c="blue">
+              Step {active + 1} of 5 ·{' '}
+              {['Identification', 'Service', 'Documents', 'Billing', 'Review'][active]}
+            </Text>
+          </Group>
 
           <RequirementGuide authorizationRequired={authorizationRequired} />
 
@@ -753,7 +763,7 @@ export function ServiceRequestStepper({
             </Stepper.Step>
           </Stepper>
 
-          <Group justify="space-between">
+          <Group className="form-actions" justify="space-between">
             <Button variant="subtle" onClick={onCancel} disabled={isSaving}>
               Cancel
             </Button>
@@ -769,7 +779,7 @@ export function ServiceRequestStepper({
               )}
               {active < 4 ? (
                 <Button key="next" type="button" onClick={() => void next()}>
-                  Next
+                  Next · {['Service', 'Documents', 'Billing', 'Review'][active]}
                 </Button>
               ) : (
                 <Button key="save" type="submit" loading={isSaving}>

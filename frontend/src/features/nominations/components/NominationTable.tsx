@@ -1,3 +1,4 @@
+import { Icon } from '../../../components/Brand';
 import { Table, Text, Skeleton, Stack, Center } from '@mantine/core';
 import type { NominationListItem } from '@portlog/schemas';
 import { useColumnResize } from '../../../components/table/useColumnResize';
@@ -16,11 +17,11 @@ type ColKey = 'sn' | 'voyage' | 'vessel' | 'opPort' | 'date' | 'status' | 'creat
 
 const INITIAL_WIDTHS: Record<ColKey, number> = {
   sn: 110,
-  voyage: 120,
-  vessel: 160,
+  voyage: 100,
+  vessel: 214,
   opPort: 120,
   date: 110,
-  status: 100,
+  status: 125,
   createdAt: 110,
 };
 
@@ -45,7 +46,7 @@ export function NominationTable({ items, isLoading, onRowClick }: NominationTabl
     return (
       <Center py="xl">
         <Text c="dimmed" size="sm">
-          No nominations yet. Create one to get started.
+          No nominations match this view. Try another status or clear your filters.
         </Text>
       </Center>
     );
@@ -53,35 +54,37 @@ export function NominationTable({ items, isLoading, onRowClick }: NominationTabl
 
   return (
     <Table
-      striped
+      className="nomination-table"
       highlightOnHover
-      withTableBorder
+      verticalSpacing="sm"
       withColumnBorders={false}
       style={{ tableLayout: 'fixed' }}
     >
       <Table.Thead>
         <Table.Tr>
+          <ResizableTh width={colWidths.vessel} onResize={(e) => startResize('vessel', e)}>
+            Vessel
+          </ResizableTh>
           <ResizableTh width={colWidths.sn} onResize={(e) => startResize('sn', e)}>
             SN/OT
           </ResizableTh>
           <ResizableTh width={colWidths.voyage} onResize={(e) => startResize('voyage', e)}>
-            Voyage Number
+            Voyage
           </ResizableTh>
-          <ResizableTh width={colWidths.vessel} onResize={(e) => startResize('vessel', e)}>
-            Vessel
-          </ResizableTh>
+
           <ResizableTh width={colWidths.opPort} onResize={(e) => startResize('opPort', e)}>
-            Op Port
+            Port
           </ResizableTh>
           <ResizableTh width={colWidths.date} onResize={(e) => startResize('date', e)}>
-            Date Nominated
+            Nominated
           </ResizableTh>
           <ResizableTh width={colWidths.status} onResize={(e) => startResize('status', e)}>
             Status
           </ResizableTh>
           <ResizableTh width={colWidths.createdAt} onResize={(e) => startResize('createdAt', e)}>
-            Created At
+            Created
           </ResizableTh>
+          <Table.Th w={35} />
         </Table.Tr>
       </Table.Thead>
       <Table.Tbody>
@@ -91,7 +94,24 @@ export function NominationTable({ items, isLoading, onRowClick }: NominationTabl
             onClick={() => onRowClick?.(item.id)}
             style={{ cursor: onRowClick ? 'pointer' : undefined }}
             data-cy="nomination-row"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') onRowClick?.(item.id);
+            }}
           >
+            <Table.Td style={{ width: colWidths.vessel }}>
+              <div className="vessel-name">
+                <Icon name="vessels" size={19} />
+                <div>
+                  <Text size="sm" fw={600}>
+                    {item.shipParticular.name}
+                  </Text>
+                  <Text size="xs" c="dimmed">
+                    {item.shipParticular.callSign}
+                  </Text>
+                </div>
+              </div>
+            </Table.Td>
             <Table.Td style={{ width: colWidths.sn }}>
               <Text size="sm" ff="monospace">
                 {item.snOt}
@@ -102,12 +122,7 @@ export function NominationTable({ items, isLoading, onRowClick }: NominationTabl
                 {item.voyageNumber}
               </Text>
             </Table.Td>
-            <Table.Td style={{ width: colWidths.vessel }}>
-              <Text size="sm">{item.shipParticular.name}</Text>
-              <Text size="xs" c="dimmed">
-                {item.shipParticular.callSign}
-              </Text>
-            </Table.Td>
+
             <Table.Td style={{ width: colWidths.opPort }}>
               <Text size="sm">
                 {item.opPort ? (item.opPort.abbreviation ?? item.opPort.name) : '—'}
@@ -121,6 +136,9 @@ export function NominationTable({ items, isLoading, onRowClick }: NominationTabl
             </Table.Td>
             <Table.Td style={{ width: colWidths.createdAt }}>
               <Text size="sm">{formatUtcDate(item.createdAt)}</Text>
+            </Table.Td>
+            <Table.Td>
+              <Icon name="right" size={15} />
             </Table.Td>
           </Table.Tr>
         ))}

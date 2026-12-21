@@ -678,211 +678,236 @@ export function NominationForm({
         noValidate
       >
         <Stack gap="xs">
-          {/* Row 1 — Number / Branch / Lay Days */}
-          <Grid gutter="xs" align="flex-end">
-            <Grid.Col span={2}>
-              <TextInput
-                label="Number"
-                value={issuedBusinessReference ?? correlative ?? ''}
-                readOnly
-                disabled
-                placeholder="Auto"
-              />
-            </Grid.Col>
-            <Grid.Col span={2}>
-              <Controller
-                name="kind"
-                control={control}
-                render={({ field, fieldState }) => (
-                  <Select
-                    label="Kind"
-                    data={NOMINATION_KIND_OPTIONS}
-                    value={field.value ?? 'SN'}
-                    onChange={(val) => field.onChange(val ?? 'SN')}
-                    // Locked after creation — kind is immutable once a nomination exists.
-                    disabled={mode === 'edit' || isReadOnly}
-                    allowDeselect={false}
-                    error={fieldState.error?.message}
+          {mode === 'create' && (
+            <nav aria-label="Nomination sections" className="jump-links">
+              {[
+                ['overview', 'Nomination'],
+                ['ports', 'Ports'],
+                ['people', 'Contacts'],
+                ['clients', 'Clients'],
+                ['parcels', 'Parcels'],
+                ['routing', 'Email'],
+              ].map(([id, label], i) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() =>
+                    document.getElementById('nom-' + id)?.scrollIntoView({ block: 'start' })
+                  }
+                >
+                  {i + 1}. {label}
+                </button>
+              ))}
+            </nav>
+          )}
+          <Fieldset id="nom-overview" legend="Nomination details">
+            <Stack gap="sm">
+              {/* Row 1 — Number / Branch / Lay Days */}
+              <Grid gutter="xs" align="flex-end">
+                <Grid.Col span={2}>
+                  <TextInput
+                    label="Number"
+                    value={issuedBusinessReference ?? correlative ?? ''}
+                    readOnly
+                    disabled
+                    placeholder="Auto"
                   />
-                )}
-              />
-            </Grid.Col>
-            <Grid.Col span={4}>
-              <Controller
-                name="branchId"
-                control={control}
-                render={({ field, fieldState }) => (
-                  <EntityPicker
-                    endpoint="/master-data/branches"
-                    label="Branch"
-                    required
-                    value={field.value ?? null}
-                    onChange={(next) => {
-                      if (next !== field.value) {
-                        setValue('opPortId', null, { shouldDirty: true });
-                        setValue('pierId', null, { shouldDirty: true });
-                        setOpPortSearch('');
-                        setPierSearch('');
-                      }
-                      field.onChange(next);
-                    }}
-                    searchValue={branchSearch}
-                    onSearchChange={setBranchSearch}
-                    error={fieldState.error?.message}
-                  />
-                )}
-              />
-            </Grid.Col>
-            <Grid.Col span={2}>
-              <Controller
-                name="layDaysFirst"
-                control={control}
-                render={({ field, fieldState }) => (
-                  <DatePickerInput
-                    label="Lay Days"
-                    placeholder="From"
-                    disabled={isReadOnly}
-                    maxDate={layDaysLastDate ?? undefined}
-                    value={field.value instanceof Date ? field.value : null}
-                    onChange={(val) => field.onChange(val)}
-                    error={fieldState.error?.message}
-                    clearable
-                  />
-                )}
-              />
-            </Grid.Col>
-            <Grid.Col span={2}>
-              <Controller
-                name="layDaysLast"
-                control={control}
-                render={({ field, fieldState }) => (
-                  <DatePickerInput
-                    label="to"
-                    placeholder="To"
-                    disabled={isReadOnly}
-                    minDate={layDaysFirstDate ?? undefined}
-                    value={field.value instanceof Date ? field.value : null}
-                    onChange={(val) => field.onChange(val)}
-                    error={fieldState.error?.message}
-                    clearable
-                  />
-                )}
-              />
-            </Grid.Col>
-          </Grid>
-
-          {/* Row 2 — Ship's Name / Nom. Date / Nom. Reply / Type */}
-          <Grid gutter="xs" align="flex-end">
-            <Grid.Col span={5}>
-              <Group gap={4} align="flex-end" wrap="nowrap">
-                <div style={{ flex: 1 }}>
+                </Grid.Col>
+                <Grid.Col span={2}>
                   <Controller
-                    name="shipParticularId"
+                    name="kind"
                     control={control}
                     render={({ field, fieldState }) => (
-                      <EntityPicker
-                        endpoint="/master-data/ship-particulars"
-                        label="Ship's Name"
-                        required
-                        value={field.value ?? null}
-                        onChange={(val) => field.onChange(val ?? '')}
-                        searchValue={shipSearch}
-                        onSearchChange={setShipSearch}
+                      <Select
+                        label="Kind"
+                        data={NOMINATION_KIND_OPTIONS}
+                        value={field.value ?? 'SN'}
+                        onChange={(val) => field.onChange(val ?? 'SN')}
+                        // Locked after creation — kind is immutable once a nomination exists.
+                        disabled={mode === 'edit' || isReadOnly}
+                        allowDeselect={false}
                         error={fieldState.error?.message}
                       />
                     )}
                   />
-                </div>
-                {!isReadOnly && (
-                  <Tooltip label="New ship particular">
-                    <ActionIcon
-                      variant="default"
-                      size="lg"
-                      mb={formState.errors.shipParticularId ? 20 : 0}
-                      onClick={() => setNewShipModalOpen(true)}
-                    >
-                      +
-                    </ActionIcon>
-                  </Tooltip>
-                )}
-                {!isReadOnly && hasValidImo && (
-                  <Tooltip label="Fetch ETA and port info from Datalastic" withArrow>
-                    <Button
-                      size="sm"
-                      variant="default"
-                      loading={isFetchingVessel}
-                      onClick={() => void handleFetchFromVessel()}
-                      style={{ alignSelf: 'flex-end' }}
-                    >
-                      Fetch from vessel
-                    </Button>
-                  </Tooltip>
-                )}
-                {!isReadOnly && shipParticularId && !hasValidImo && !shipQuery.isLoading && (
-                  <Text size="xs" c="dimmed" style={{ alignSelf: 'flex-end' }}>
-                    No IMO
-                  </Text>
-                )}
-              </Group>
-            </Grid.Col>
-            <Grid.Col span={3}>
-              <Controller
-                name="dateNominated"
-                control={control}
-                render={({ field, fieldState }) => (
-                  <DatePickerInput
-                    label="Nom. Date"
-                    required
-                    disabled={isReadOnly}
-                    value={field.value instanceof Date ? field.value : null}
-                    onChange={(val) => field.onChange(val)}
-                    error={fieldState.error?.message}
-                    clearable
+                </Grid.Col>
+                <Grid.Col span={4}>
+                  <Controller
+                    name="branchId"
+                    control={control}
+                    render={({ field, fieldState }) => (
+                      <EntityPicker
+                        endpoint="/master-data/branches"
+                        label="Branch"
+                        required
+                        value={field.value ?? null}
+                        onChange={(next) => {
+                          if (next !== field.value) {
+                            setValue('opPortId', null, { shouldDirty: true });
+                            setValue('pierId', null, { shouldDirty: true });
+                            setOpPortSearch('');
+                            setPierSearch('');
+                          }
+                          field.onChange(next);
+                        }}
+                        searchValue={branchSearch}
+                        onSearchChange={setBranchSearch}
+                        error={fieldState.error?.message}
+                      />
+                    )}
                   />
-                )}
-              />
-            </Grid.Col>
-            <Grid.Col span={2}>
-              <Controller
-                name="nomReply"
-                control={control}
-                render={({ field, fieldState }) => (
-                  <DatePickerInput
-                    label="Nom. Reply"
-                    disabled={isReadOnly}
-                    value={field.value instanceof Date ? field.value : null}
-                    onChange={(val) => field.onChange(val)}
-                    error={fieldState.error?.message}
-                    clearable
+                </Grid.Col>
+                <Grid.Col span={2}>
+                  <Controller
+                    name="layDaysFirst"
+                    control={control}
+                    render={({ field, fieldState }) => (
+                      <DatePickerInput
+                        label="Lay Days"
+                        placeholder="From"
+                        disabled={isReadOnly}
+                        maxDate={layDaysLastDate ?? undefined}
+                        value={field.value instanceof Date ? field.value : null}
+                        onChange={(val) => field.onChange(val)}
+                        error={fieldState.error?.message}
+                        clearable
+                      />
+                    )}
                   />
-                )}
-              />
-            </Grid.Col>
-            <Grid.Col span={2}>
-              <Controller
-                name="nominationType"
-                control={control}
-                render={({ field, fieldState }) => (
-                  <Select
-                    label="Type"
-                    data={
-                      field.value === 'FULL_AGENCY'
-                        ? [
-                            { value: 'FULL_AGENCY', label: 'Full Agency (legacy)' },
-                            ...NOMINATION_TYPE_OPTIONS,
-                          ]
-                        : NOMINATION_TYPE_OPTIONS
-                    }
-                    value={field.value ?? null}
-                    onChange={(val) => field.onChange(val ?? field.value)}
-                    disabled={isReadOnly}
-                    error={fieldState.error?.message}
+                </Grid.Col>
+                <Grid.Col span={2}>
+                  <Controller
+                    name="layDaysLast"
+                    control={control}
+                    render={({ field, fieldState }) => (
+                      <DatePickerInput
+                        label="to"
+                        placeholder="To"
+                        disabled={isReadOnly}
+                        minDate={layDaysFirstDate ?? undefined}
+                        value={field.value instanceof Date ? field.value : null}
+                        onChange={(val) => field.onChange(val)}
+                        error={fieldState.error?.message}
+                        clearable
+                      />
+                    )}
                   />
-                )}
-              />
-            </Grid.Col>
-          </Grid>
+                </Grid.Col>
+              </Grid>
 
+              {/* Row 2 — Ship's Name / Nom. Date / Nom. Reply / Type */}
+              <Grid gutter="xs" align="flex-end">
+                <Grid.Col span={5}>
+                  <Group gap={4} align="flex-end" wrap="nowrap">
+                    <div style={{ flex: 1 }}>
+                      <Controller
+                        name="shipParticularId"
+                        control={control}
+                        render={({ field, fieldState }) => (
+                          <EntityPicker
+                            endpoint="/master-data/ship-particulars"
+                            label="Ship's Name"
+                            required
+                            value={field.value ?? null}
+                            onChange={(val) => field.onChange(val ?? '')}
+                            searchValue={shipSearch}
+                            onSearchChange={setShipSearch}
+                            error={fieldState.error?.message}
+                          />
+                        )}
+                      />
+                    </div>
+                    {!isReadOnly && (
+                      <Tooltip label="New ship particular">
+                        <ActionIcon
+                          variant="default"
+                          size="lg"
+                          mb={formState.errors.shipParticularId ? 20 : 0}
+                          onClick={() => setNewShipModalOpen(true)}
+                        >
+                          +
+                        </ActionIcon>
+                      </Tooltip>
+                    )}
+                    {!isReadOnly && hasValidImo && (
+                      <Tooltip label="Fetch ETA and port info from Datalastic" withArrow>
+                        <Button
+                          size="sm"
+                          variant="default"
+                          loading={isFetchingVessel}
+                          onClick={() => void handleFetchFromVessel()}
+                          style={{ alignSelf: 'flex-end' }}
+                        >
+                          Fetch from vessel
+                        </Button>
+                      </Tooltip>
+                    )}
+                    {!isReadOnly && shipParticularId && !hasValidImo && !shipQuery.isLoading && (
+                      <Text size="xs" c="dimmed" style={{ alignSelf: 'flex-end' }}>
+                        No IMO
+                      </Text>
+                    )}
+                  </Group>
+                </Grid.Col>
+                <Grid.Col span={3}>
+                  <Controller
+                    name="dateNominated"
+                    control={control}
+                    render={({ field, fieldState }) => (
+                      <DatePickerInput
+                        label="Nom. Date"
+                        required
+                        disabled={isReadOnly}
+                        value={field.value instanceof Date ? field.value : null}
+                        onChange={(val) => field.onChange(val)}
+                        error={fieldState.error?.message}
+                        clearable
+                      />
+                    )}
+                  />
+                </Grid.Col>
+                <Grid.Col span={2}>
+                  <Controller
+                    name="nomReply"
+                    control={control}
+                    render={({ field, fieldState }) => (
+                      <DatePickerInput
+                        label="Nom. Reply"
+                        disabled={isReadOnly}
+                        value={field.value instanceof Date ? field.value : null}
+                        onChange={(val) => field.onChange(val)}
+                        error={fieldState.error?.message}
+                        clearable
+                      />
+                    )}
+                  />
+                </Grid.Col>
+                <Grid.Col span={2}>
+                  <Controller
+                    name="nominationType"
+                    control={control}
+                    render={({ field, fieldState }) => (
+                      <Select
+                        label="Type"
+                        data={
+                          field.value === 'FULL_AGENCY'
+                            ? [
+                                { value: 'FULL_AGENCY', label: 'Full Agency (legacy)' },
+                                ...NOMINATION_TYPE_OPTIONS,
+                              ]
+                            : NOMINATION_TYPE_OPTIONS
+                        }
+                        value={field.value ?? null}
+                        onChange={(val) => field.onChange(val ?? field.value)}
+                        disabled={isReadOnly}
+                        error={fieldState.error?.message}
+                      />
+                    )}
+                  />
+                </Grid.Col>
+              </Grid>
+            </Stack>
+          </Fieldset>
           <Fieldset legend="Vessel particulars">
             <Grid gutter="xs">
               <Grid.Col span={4}>
@@ -945,552 +970,562 @@ export function NominationForm({
             </Grid>
           </Fieldset>
 
-          {/* Row 3 — Charterer / Op. Port / Berth */}
-          <Grid gutter="xs" align="flex-end">
-            <Grid.Col span={4}>
-              <Group gap={4} align="flex-end" wrap="nowrap">
-                <div style={{ flex: 1 }}>
-                  <Controller
-                    name="chartererId"
-                    control={control}
-                    render={({ field, fieldState }) => (
-                      <EntityPicker
-                        endpoint="/master-data/clients"
-                        label="Charterers"
-                        value={field.value ?? null}
-                        onChange={field.onChange}
-                        searchValue={chartererSearch}
-                        onSearchChange={setChartererSearch}
-                        selectedOption={createdCharterer ?? chartererOption}
-                        disabled={isReadOnly}
-                        error={fieldState.error?.message}
+          <Fieldset id="nom-ports" legend="Ports and schedule">
+            <Stack gap="sm">
+              {/* Row 3 — Charterer / Op. Port / Berth */}
+              <Grid gutter="xs" align="flex-end">
+                <Grid.Col span={4}>
+                  <Group gap={4} align="flex-end" wrap="nowrap">
+                    <div style={{ flex: 1 }}>
+                      <Controller
+                        name="chartererId"
+                        control={control}
+                        render={({ field, fieldState }) => (
+                          <EntityPicker
+                            endpoint="/master-data/clients"
+                            label="Charterers"
+                            value={field.value ?? null}
+                            onChange={field.onChange}
+                            searchValue={chartererSearch}
+                            onSearchChange={setChartererSearch}
+                            selectedOption={createdCharterer ?? chartererOption}
+                            disabled={isReadOnly}
+                            error={fieldState.error?.message}
+                          />
+                        )}
                       />
+                    </div>
+                    {!isReadOnly && (
+                      <Tooltip label="Create charterer">
+                        <ActionIcon
+                          variant="default"
+                          size="lg"
+                          aria-label="Create charterer"
+                          onClick={() => setNewChartererOpen(true)}
+                        >
+                          +
+                        </ActionIcon>
+                      </Tooltip>
                     )}
-                  />
-                </div>
-                {!isReadOnly && (
-                  <Tooltip label="Create charterer">
-                    <ActionIcon
-                      variant="default"
-                      size="lg"
-                      aria-label="Create charterer"
-                      onClick={() => setNewChartererOpen(true)}
-                    >
-                      +
-                    </ActionIcon>
-                  </Tooltip>
-                )}
-              </Group>
-            </Grid.Col>
-            <Grid.Col span={4}>
-              <Group gap={4} align="flex-end" wrap="nowrap">
-                <div style={{ flex: 1 }}>
-                  <Controller
-                    name="opPortId"
-                    control={control}
-                    render={({ field, fieldState }) => (
-                      <EntityPicker
-                        endpoint="/master-data/ports"
-                        label="Oper. Port"
-                        key={branchId ?? 'no-branch'}
-                        extraParams={branchId ? { branchId } : undefined}
-                        value={field.value ?? null}
-                        onChange={field.onChange}
-                        searchValue={opPortSearch}
-                        onSearchChange={setOpPortSearch}
-                        error={fieldState.error?.message}
-                        groupByCountry
-                        limit={200}
-                        selectedOption={operatingPortBranchMismatch ? null : opPortOption}
-                        includeSelectedOption={
-                          !branchId || operatingPortQuery.data?.branchId === branchId
-                        }
-                        disabled={isReadOnly}
-                        placeholder="Select operating port"
+                  </Group>
+                </Grid.Col>
+                <Grid.Col span={4}>
+                  <Group gap={4} align="flex-end" wrap="nowrap">
+                    <div style={{ flex: 1 }}>
+                      <Controller
+                        name="opPortId"
+                        control={control}
+                        render={({ field, fieldState }) => (
+                          <EntityPicker
+                            endpoint="/master-data/ports"
+                            label="Oper. Port"
+                            key={branchId ?? 'no-branch'}
+                            extraParams={branchId ? { branchId } : undefined}
+                            value={field.value ?? null}
+                            onChange={field.onChange}
+                            searchValue={opPortSearch}
+                            onSearchChange={setOpPortSearch}
+                            error={fieldState.error?.message}
+                            groupByCountry
+                            limit={200}
+                            selectedOption={operatingPortBranchMismatch ? null : opPortOption}
+                            includeSelectedOption={
+                              !branchId || operatingPortQuery.data?.branchId === branchId
+                            }
+                            disabled={isReadOnly}
+                            placeholder="Select operating port"
+                          />
+                        )}
                       />
+                    </div>
+                    {!isReadOnly && (
+                      <Tooltip label="New port">
+                        <ActionIcon
+                          variant="default"
+                          size="lg"
+                          onClick={() => setPortModalTarget('opPortId')}
+                        >
+                          +
+                        </ActionIcon>
+                      </Tooltip>
                     )}
-                  />
-                </div>
-                {!isReadOnly && (
-                  <Tooltip label="New port">
-                    <ActionIcon
-                      variant="default"
-                      size="lg"
-                      onClick={() => setPortModalTarget('opPortId')}
-                    >
-                      +
-                    </ActionIcon>
-                  </Tooltip>
-                )}
-              </Group>
-              {operatingPortBranchMismatch && (
-                <Text size="xs" c="orange" mt={4}>
-                  The saved operating port is not assigned to this branch. Review the port or branch
-                  before saving.
-                </Text>
-              )}
-            </Grid.Col>
-            <Grid.Col span={4}>
-              <Group gap={4} align="flex-end" wrap="nowrap">
-                <div style={{ flex: 1 }}>
-                  <Controller
-                    name="pierId"
-                    control={control}
-                    render={({ field, fieldState }) => (
-                      <EntityPicker
-                        endpoint={
-                          opPortId ? `/master-data/ports/${opPortId}/piers` : '/master-data/ports'
-                        }
-                        label="Pier"
-                        value={field.value ?? null}
-                        onChange={field.onChange}
-                        searchValue={pierSearch}
-                        onSearchChange={setPierSearch}
-                        error={fieldState.error?.message}
-                        selectedOption={pierOption}
-                        disabled={!opPortId}
-                        placeholder={opPortId ? 'Search piers...' : 'Select Oper. Port first'}
+                  </Group>
+                  {operatingPortBranchMismatch && (
+                    <Text size="xs" c="orange" mt={4}>
+                      The saved operating port is not assigned to this branch. Review the port or
+                      branch before saving.
+                    </Text>
+                  )}
+                </Grid.Col>
+                <Grid.Col span={4}>
+                  <Group gap={4} align="flex-end" wrap="nowrap">
+                    <div style={{ flex: 1 }}>
+                      <Controller
+                        name="pierId"
+                        control={control}
+                        render={({ field, fieldState }) => (
+                          <EntityPicker
+                            endpoint={
+                              opPortId
+                                ? `/master-data/ports/${opPortId}/piers`
+                                : '/master-data/ports'
+                            }
+                            label="Pier"
+                            value={field.value ?? null}
+                            onChange={field.onChange}
+                            searchValue={pierSearch}
+                            onSearchChange={setPierSearch}
+                            error={fieldState.error?.message}
+                            selectedOption={pierOption}
+                            disabled={!opPortId}
+                            placeholder={opPortId ? 'Search piers...' : 'Select Oper. Port first'}
+                          />
+                        )}
                       />
+                    </div>
+                    {!isReadOnly && (
+                      <Tooltip label={opPortId ? 'New pier' : 'Select Oper. Port first'}>
+                        <ActionIcon
+                          variant="default"
+                          size="lg"
+                          disabled={!opPortId}
+                          onClick={() => setNewPierModalOpen(true)}
+                        >
+                          +
+                        </ActionIcon>
+                      </Tooltip>
                     )}
-                  />
-                </div>
-                {!isReadOnly && (
-                  <Tooltip label={opPortId ? 'New pier' : 'Select Oper. Port first'}>
-                    <ActionIcon
-                      variant="default"
-                      size="lg"
-                      disabled={!opPortId}
-                      onClick={() => setNewPierModalOpen(true)}
-                    >
-                      +
-                    </ActionIcon>
-                  </Tooltip>
-                )}
-              </Group>
-            </Grid.Col>
-          </Grid>
+                  </Group>
+                </Grid.Col>
+              </Grid>
 
-          {/* Row 4 — Last Port / Next Port / ETA */}
-          <Grid gutter="xs" align="flex-end">
-            <Grid.Col span={4}>
-              <Group gap={4} align="flex-end" wrap="nowrap">
-                <div style={{ flex: 1 }}>
+              {/* Row 4 — Last Port / Next Port / ETA */}
+              <Grid gutter="xs" align="flex-end">
+                <Grid.Col span={4}>
+                  <Group gap={4} align="flex-end" wrap="nowrap">
+                    <div style={{ flex: 1 }}>
+                      <Controller
+                        name="lastPortId"
+                        control={control}
+                        render={({ field, fieldState }) => (
+                          <EntityPicker
+                            endpoint="/master-data/ports"
+                            label="Last Port"
+                            value={field.value ?? null}
+                            onChange={field.onChange}
+                            searchValue={lastPortSearch}
+                            onSearchChange={setLastPortSearch}
+                            error={fieldState.error?.message}
+                            groupByCountry
+                            limit={200}
+                            selectedOption={lastPortOption}
+                          />
+                        )}
+                      />
+                    </div>
+                    {!isReadOnly && (
+                      <Tooltip label="New port">
+                        <ActionIcon
+                          variant="default"
+                          size="lg"
+                          onClick={() => setPortModalTarget('lastPortId')}
+                        >
+                          +
+                        </ActionIcon>
+                      </Tooltip>
+                    )}
+                  </Group>
+                </Grid.Col>
+                <Grid.Col span={4}>
+                  <Group gap={4} align="flex-end" wrap="nowrap">
+                    <div style={{ flex: 1 }}>
+                      <Controller
+                        name="nextPortId"
+                        control={control}
+                        render={({ field, fieldState }) => (
+                          <EntityPicker
+                            endpoint="/master-data/ports"
+                            label="Next Port"
+                            value={field.value ?? null}
+                            onChange={field.onChange}
+                            searchValue={nextPortSearch}
+                            onSearchChange={setNextPortSearch}
+                            error={fieldState.error?.message}
+                            groupByCountry
+                            limit={200}
+                            selectedOption={nextPortOption}
+                          />
+                        )}
+                      />
+                    </div>
+                    {!isReadOnly && (
+                      <Tooltip label="New port">
+                        <ActionIcon
+                          variant="default"
+                          size="lg"
+                          onClick={() => setPortModalTarget('nextPortId')}
+                        >
+                          +
+                        </ActionIcon>
+                      </Tooltip>
+                    )}
+                  </Group>
+                </Grid.Col>
+                <Grid.Col span={4}>
                   <Controller
-                    name="lastPortId"
+                    name="etaDate"
                     control={control}
                     render={({ field, fieldState }) => (
-                      <EntityPicker
-                        endpoint="/master-data/ports"
-                        label="Last Port"
-                        value={field.value ?? null}
-                        onChange={field.onChange}
-                        searchValue={lastPortSearch}
-                        onSearchChange={setLastPortSearch}
+                      <DatePickerInput
+                        label="E.T.A."
+                        disabled={isReadOnly}
+                        value={field.value instanceof Date ? field.value : null}
+                        onChange={(val) => field.onChange(val)}
                         error={fieldState.error?.message}
-                        groupByCountry
-                        limit={200}
-                        selectedOption={lastPortOption}
+                        clearable
                       />
                     )}
                   />
-                </div>
-                {!isReadOnly && (
-                  <Tooltip label="New port">
-                    <ActionIcon
-                      variant="default"
-                      size="lg"
-                      onClick={() => setPortModalTarget('lastPortId')}
-                    >
-                      +
-                    </ActionIcon>
-                  </Tooltip>
-                )}
-              </Group>
-            </Grid.Col>
-            <Grid.Col span={4}>
-              <Group gap={4} align="flex-end" wrap="nowrap">
-                <div style={{ flex: 1 }}>
-                  <Controller
-                    name="nextPortId"
-                    control={control}
-                    render={({ field, fieldState }) => (
-                      <EntityPicker
-                        endpoint="/master-data/ports"
-                        label="Next Port"
-                        value={field.value ?? null}
-                        onChange={field.onChange}
-                        searchValue={nextPortSearch}
-                        onSearchChange={setNextPortSearch}
-                        error={fieldState.error?.message}
-                        groupByCountry
-                        limit={200}
-                        selectedOption={nextPortOption}
-                      />
-                    )}
-                  />
-                </div>
-                {!isReadOnly && (
-                  <Tooltip label="New port">
-                    <ActionIcon
-                      variant="default"
-                      size="lg"
-                      onClick={() => setPortModalTarget('nextPortId')}
-                    >
-                      +
-                    </ActionIcon>
-                  </Tooltip>
-                )}
-              </Group>
-            </Grid.Col>
-            <Grid.Col span={4}>
-              <Controller
-                name="etaDate"
-                control={control}
-                render={({ field, fieldState }) => (
-                  <DatePickerInput
-                    label="E.T.A."
-                    disabled={isReadOnly}
-                    value={field.value instanceof Date ? field.value : null}
-                    onChange={(val) => field.onChange(val)}
-                    error={fieldState.error?.message}
+                </Grid.Col>
+              </Grid>
+            </Stack>
+          </Fieldset>
+          <Fieldset id="nom-people" legend="Contacts and instructions">
+            <Stack gap="sm">
+              {/* Row 5 — M.I.C. / Boarding / Mobile on Board */}
+              <Grid gutter="xs" align="flex-end">
+                <Grid.Col span={4}>
+                  <Select
+                    label="M.I.C."
+                    placeholder={branchId ? 'Select manager or supervisor' : 'Select branch first'}
+                    value={micAgentValue}
+                    onChange={(value) => {
+                      micManuallyEdited.current = true;
+                      lastAutoMic.current = null;
+                      setMicAgentValue(value);
+                      const selected = branchAgents.find((agent) => agent.id === value);
+                      setValue('mic', selected ? agentName(selected) : '', { shouldDirty: true });
+                    }}
+                    data={micSelectOptions}
+                    searchable
                     clearable
+                    error={formState.errors.mic?.message}
+                    disabled={isReadOnly || !branchId}
                   />
-                )}
-              />
-            </Grid.Col>
-          </Grid>
+                </Grid.Col>
+                <Grid.Col span={4}>
+                  <Select
+                    label="Boarding"
+                    placeholder={branchId ? 'Select shipping agent' : 'Select branch first'}
+                    value={boardingAgentValue}
+                    onChange={updateBoardingAgent}
+                    data={boardingSelectOptions}
+                    searchable
+                    clearable
+                    error={formState.errors.boardingClerk?.message}
+                    disabled={isReadOnly || !branchId}
+                  />
+                </Grid.Col>
+                <Grid.Col span={4}>
+                  <TextInput
+                    label="Mobile on Board"
+                    placeholder="e.g. +1 555 0100"
+                    disabled={isReadOnly}
+                    error={formState.errors.mobileOnBoard?.message}
+                    {...register('mobileOnBoard')}
+                  />
+                </Grid.Col>
+              </Grid>
 
-          {/* Row 5 — M.I.C. / Boarding / Mobile on Board */}
-          <Grid gutter="xs" align="flex-end">
-            <Grid.Col span={4}>
-              <Select
-                label="M.I.C."
-                placeholder={branchId ? 'Select manager or supervisor' : 'Select branch first'}
-                value={micAgentValue}
-                onChange={(value) => {
-                  micManuallyEdited.current = true;
-                  lastAutoMic.current = null;
-                  setMicAgentValue(value);
-                  const selected = branchAgents.find((agent) => agent.id === value);
-                  setValue('mic', selected ? agentName(selected) : '', { shouldDirty: true });
-                }}
-                data={micSelectOptions}
-                searchable
-                clearable
-                error={formState.errors.mic?.message}
-                disabled={isReadOnly || !branchId}
-              />
-            </Grid.Col>
-            <Grid.Col span={4}>
-              <Select
-                label="Boarding"
-                placeholder={branchId ? 'Select shipping agent' : 'Select branch first'}
-                value={boardingAgentValue}
-                onChange={updateBoardingAgent}
-                data={boardingSelectOptions}
-                searchable
-                clearable
-                error={formState.errors.boardingClerk?.message}
-                disabled={isReadOnly || !branchId}
-              />
-            </Grid.Col>
-            <Grid.Col span={4}>
-              <TextInput
-                label="Mobile on Board"
-                placeholder="e.g. +1 555 0100"
-                disabled={isReadOnly}
-                error={formState.errors.mobileOnBoard?.message}
-                {...register('mobileOnBoard')}
-              />
-            </Grid.Col>
-          </Grid>
-
-          {/* Row 6 — Captain / Inspector / Reference Nº */}
-          <Grid gutter="xs" align="flex-end">
-            <Grid.Col span={4}>
-              <Stack gap="xs">
-                <Controller
-                  control={control}
-                  name="masterContactId"
-                  render={({ field, fieldState }) => (
-                    <EntityPicker
-                      endpoint="/master-data/contacts"
-                      label="Captain contact"
-                      placeholder="Optional — use vessel inboxes"
-                      value={field.value ?? null}
-                      selectedOption={
-                        captainContact.data
-                          ? { value: captainContact.data.id, label: captainContact.data.name }
-                          : masterContactOption
-                      }
-                      searchValue={captainSearch}
-                      onSearchChange={setCaptainSearch}
+              {/* Row 6 — Captain / Inspector / Reference Nº */}
+              <Grid gutter="xs" align="flex-end">
+                <Grid.Col span={4}>
+                  <Stack gap="xs">
+                    <Controller
+                      control={control}
+                      name="masterContactId"
+                      render={({ field, fieldState }) => (
+                        <EntityPicker
+                          endpoint="/master-data/contacts"
+                          label="Captain contact"
+                          placeholder="Optional — use vessel inboxes"
+                          value={field.value ?? null}
+                          selectedOption={
+                            captainContact.data
+                              ? { value: captainContact.data.id, label: captainContact.data.name }
+                              : masterContactOption
+                          }
+                          searchValue={captainSearch}
+                          onSearchChange={setCaptainSearch}
+                          disabled={isReadOnly}
+                          error={fieldState.error?.message}
+                          onChange={(id, name) => {
+                            field.onChange(id);
+                            if (id && name) setValue('master', name, { shouldDirty: true });
+                          }}
+                        />
+                      )}
+                    />
+                    <TextInput
+                      label="Captain"
+                      placeholder="Captain name"
                       disabled={isReadOnly}
-                      error={fieldState.error?.message}
-                      onChange={(id, name) => {
-                        field.onChange(id);
-                        if (id && name) setValue('master', name, { shouldDirty: true });
+                      error={formState.errors.master?.message}
+                      {...register('master')}
+                      onChange={(event) => {
+                        void register('master').onChange(event);
+                        setValue('masterContactId', null, { shouldDirty: true });
                       }}
                     />
-                  )}
-                />
-                <TextInput
-                  label="Captain"
-                  placeholder="Captain name"
-                  disabled={isReadOnly}
-                  error={formState.errors.master?.message}
-                  {...register('master')}
-                  onChange={(event) => {
-                    void register('master').onChange(event);
-                    setValue('masterContactId', null, { shouldDirty: true });
-                  }}
-                />
-                {!isReadOnly && (
-                  <Button
-                    type="button"
-                    size="compact-xs"
-                    variant="light"
-                    disabled={!!masterContactId && !captainContact.data}
-                    onClick={() => setCaptainModalOpen(true)}
-                  >
-                    {masterContactId ? 'Edit captain emails' : 'Add captain contact / email'}
-                  </Button>
-                )}
-                <CaptainContactModal
-                  opened={captainModalOpen}
-                  onClose={() => setCaptainModalOpen(false)}
-                  contact={captainContact.data}
-                  initialName={watch('master') ?? ''}
-                  onSaved={(contact) => {
-                    setValue('masterContactId', contact.id, { shouldDirty: true });
-                    setValue('master', contact.name, { shouldDirty: true });
-                  }}
-                />
-                {masterContactId && (
-                  <Text size="xs" c="dimmed">
-                    {captainContact.isError
-                      ? 'Contact details could not be loaded. The saved selection is kept.'
-                      : captainContact.data?.emails.length
-                        ? `Captain To: ${captainContact.data.emails.join('; ')}`
-                        : 'No captain email loaded; master-facing notices use vessel inboxes when available.'}
-                  </Text>
-                )}
-              </Stack>
-            </Grid.Col>
-            <Grid.Col span={4}>
-              <Controller
-                name="inspector"
-                control={control}
-                render={({ field, fieldState }) => (
-                  <ContactNamePicker
-                    label="Inspector"
-                    placeholder="Inspector name"
-                    value={field.value ?? ''}
-                    onChange={field.onChange}
-                    error={fieldState.error?.message}
-                    disabled={isReadOnly}
+                    {!isReadOnly && (
+                      <Button
+                        type="button"
+                        size="compact-xs"
+                        variant="light"
+                        disabled={!!masterContactId && !captainContact.data}
+                        onClick={() => setCaptainModalOpen(true)}
+                      >
+                        {masterContactId ? 'Edit captain emails' : 'Add captain contact / email'}
+                      </Button>
+                    )}
+                    <CaptainContactModal
+                      opened={captainModalOpen}
+                      onClose={() => setCaptainModalOpen(false)}
+                      contact={captainContact.data}
+                      initialName={watch('master') ?? ''}
+                      onSaved={(contact) => {
+                        setValue('masterContactId', contact.id, { shouldDirty: true });
+                        setValue('master', contact.name, { shouldDirty: true });
+                      }}
+                    />
+                    {masterContactId && (
+                      <Text size="xs" c="dimmed">
+                        {captainContact.isError
+                          ? 'Contact details could not be loaded. The saved selection is kept.'
+                          : captainContact.data?.emails.length
+                            ? `Captain To: ${captainContact.data.emails.join('; ')}`
+                            : 'No captain email loaded; master-facing notices use vessel inboxes when available.'}
+                      </Text>
+                    )}
+                  </Stack>
+                </Grid.Col>
+                <Grid.Col span={4}>
+                  <Controller
+                    name="inspector"
+                    control={control}
+                    render={({ field, fieldState }) => (
+                      <ContactNamePicker
+                        label="Inspector"
+                        placeholder="Inspector name"
+                        value={field.value ?? ''}
+                        onChange={field.onChange}
+                        error={fieldState.error?.message}
+                        disabled={isReadOnly}
+                      />
+                    )}
                   />
-                )}
-              />
-            </Grid.Col>
-            <Grid.Col span={4}>
-              <Stack gap="xs">
-                <TextInput
-                  label="Vessel voyage (VOY)"
-                  description="Voyage supplied by the vessel; leave blank if unknown (TBC)."
-                  placeholder="TBC"
+                </Grid.Col>
+                <Grid.Col span={4}>
+                  <Stack gap="xs">
+                    <TextInput
+                      label="Vessel voyage (VOY)"
+                      description="Voyage supplied by the vessel; leave blank if unknown (TBC)."
+                      placeholder="TBC"
+                      disabled={isReadOnly}
+                      maxLength={100}
+                      error={formState.errors.vesselVoyageNumber?.message}
+                      {...register('vesselVoyageNumber')}
+                    />
+                    <TextInput
+                      label="Reference Nº"
+                      placeholder="Reference number"
+                      disabled={isReadOnly}
+                      error={formState.errors.referenceNo?.message}
+                      {...register('referenceNo')}
+                    />
+                    <TextInput
+                      label="SN/OT — Instrucciones administrativas"
+                      description="Ingresa la referencia oficial si difiere de la generada por PortLog."
+                      placeholder="SN1234/26/ABC"
+                      disabled={isReadOnly}
+                      error={formState.errors.administrativeSnOt?.message}
+                      {...register('administrativeSnOt')}
+                    />
+                  </Stack>
+                </Grid.Col>
+              </Grid>
+
+              {/* Row 7 — Subject */}
+              <Stack gap={4}>
+                <Group justify="space-between" align="center">
+                  <Text size="sm" fw={500}>
+                    Subject
+                  </Text>
+                  {!isReadOnly && (
+                    <Button
+                      size="compact-xs"
+                      variant="subtle"
+                      onClick={() => {
+                        const generated = buildSubject();
+                        lastGeneratedSubject.current = generated;
+                        setValue('subject', generated, { shouldDirty: true });
+                      }}
+                    >
+                      Generate
+                    </Button>
+                  )}
+                </Group>
+                <Textarea
+                  placeholder="Email subject or notes"
+                  autosize
+                  minRows={2}
                   disabled={isReadOnly}
-                  maxLength={100}
-                  error={formState.errors.vesselVoyageNumber?.message}
-                  {...register('vesselVoyageNumber')}
-                />
-                <TextInput
-                  label="Reference Nº"
-                  placeholder="Reference number"
-                  disabled={isReadOnly}
-                  error={formState.errors.referenceNo?.message}
-                  {...register('referenceNo')}
-                />
-                <TextInput
-                  label="SN/OT — Instrucciones administrativas"
-                  description="Ingresa la referencia oficial si difiere de la generada por PortLog."
-                  placeholder="SN1234/26/ABC"
-                  disabled={isReadOnly}
-                  error={formState.errors.administrativeSnOt?.message}
-                  {...register('administrativeSnOt')}
+                  error={formState.errors.subject?.message}
+                  {...register('subject')}
                 />
               </Stack>
-            </Grid.Col>
-          </Grid>
-
-          {/* Row 7 — Subject */}
-          <Stack gap={4}>
-            <Group justify="space-between" align="center">
-              <Text size="sm" fw={500}>
-                Subject
-              </Text>
-              {!isReadOnly && (
-                <Button
-                  size="compact-xs"
-                  variant="subtle"
-                  onClick={() => {
-                    const generated = buildSubject();
-                    lastGeneratedSubject.current = generated;
-                    setValue('subject', generated, { shouldDirty: true });
-                  }}
-                >
-                  Generate
-                </Button>
-              )}
-            </Group>
-            <Textarea
-              placeholder="Email subject or notes"
-              autosize
-              minRows={2}
-              disabled={isReadOnly}
-              error={formState.errors.subject?.message}
-              {...register('subject')}
-            />
-          </Stack>
-
+            </Stack>
+          </Fieldset>
           {/* Clients — inline table, create mode only */}
           {mode === 'create' && (
-            <Fieldset legend="Clients">
-              <Table withColumnBorders withTableBorder striped>
-                <Table.Thead>
-                  <Table.Tr>
-                    <Table.Th style={{ width: 180 }}>Type</Table.Th>
-                    <Table.Th>Name</Table.Th>
-                    <Table.Th style={{ width: 100 }}>Voy.</Table.Th>
-                    <Table.Th style={{ width: 120 }}>Ref. No.</Table.Th>
-                    <Table.Th style={{ width: 145 }}>Message</Table.Th>
-                    <Table.Th style={{ width: 40 }} />
-                  </Table.Tr>
-                </Table.Thead>
-                <Table.Tbody>
-                  {clientFields.map((field, index) => {
-                    const isDefault = index < DEFAULT_CLIENT_TYPES.length;
-                    return (
-                      <Table.Tr key={field.id}>
-                        <Table.Td>
-                          {isDefault ? (
-                            <TextInput size="xs" value={field.type} readOnly disabled />
-                          ) : (
+            <Fieldset id="nom-clients" legend="Clients">
+              <div className="scroll-table">
+                <Table withColumnBorders withTableBorder striped>
+                  <Table.Thead>
+                    <Table.Tr>
+                      <Table.Th style={{ width: 180 }}>Type</Table.Th>
+                      <Table.Th>Name</Table.Th>
+                      <Table.Th style={{ width: 100 }}>Voy.</Table.Th>
+                      <Table.Th style={{ width: 120 }}>Ref. No.</Table.Th>
+                      <Table.Th style={{ width: 145 }}>Message</Table.Th>
+                      <Table.Th style={{ width: 40 }} />
+                    </Table.Tr>
+                  </Table.Thead>
+                  <Table.Tbody>
+                    {clientFields.map((field, index) => {
+                      const isDefault = index < DEFAULT_CLIENT_TYPES.length;
+                      return (
+                        <Table.Tr key={field.id}>
+                          <Table.Td>
+                            {isDefault ? (
+                              <TextInput size="xs" value={field.type} readOnly disabled />
+                            ) : (
+                              <Controller
+                                control={control}
+                                name={`nominationClients.${index}.type`}
+                                render={({ field: typeField }) => (
+                                  <Autocomplete
+                                    size="xs"
+                                    placeholder="Type"
+                                    data={ADDITIONAL_CLIENT_TYPES}
+                                    value={typeField.value}
+                                    onChange={(type) => {
+                                      typeField.onChange(type);
+                                    }}
+                                  />
+                                )}
+                              />
+                            )}
+                          </Table.Td>
+                          <Table.Td>
                             <Controller
                               control={control}
-                              name={`nominationClients.${index}.type`}
-                              render={({ field: typeField }) => (
-                                <Autocomplete
-                                  size="xs"
-                                  placeholder="Type"
-                                  data={ADDITIONAL_CLIENT_TYPES}
-                                  value={typeField.value}
-                                  onChange={(type) => {
-                                    typeField.onChange(type);
+                              name={`nominationClients.${index}.name`}
+                              render={({ field }) => (
+                                <ClientNamePicker
+                                  placeholder="Name"
+                                  value={field.value}
+                                  onChange={(name, entityId, directory) => {
+                                    field.onChange(name);
+                                    setValue(
+                                      `nominationClients.${index}.clientId`,
+                                      directory === 'client' ? (entityId ?? null) : null,
+                                      { shouldDirty: true },
+                                    );
+                                    setValue(
+                                      `nominationClients.${index}.ownerId`,
+                                      directory === 'owner' ? (entityId ?? null) : null,
+                                      { shouldDirty: true },
+                                    );
                                   }}
+                                  size="xs"
                                 />
                               )}
                             />
-                          )}
-                        </Table.Td>
-                        <Table.Td>
-                          <Controller
-                            control={control}
-                            name={`nominationClients.${index}.name`}
-                            render={({ field }) => (
-                              <ClientNamePicker
-                                placeholder="Name"
-                                value={field.value}
-                                onChange={(name, entityId, directory) => {
-                                  field.onChange(name);
-                                  setValue(
-                                    `nominationClients.${index}.clientId`,
-                                    directory === 'client' ? (entityId ?? null) : null,
-                                    { shouldDirty: true },
-                                  );
-                                  setValue(
-                                    `nominationClients.${index}.ownerId`,
-                                    directory === 'owner' ? (entityId ?? null) : null,
-                                    { shouldDirty: true },
-                                  );
-                                }}
-                                size="xs"
-                              />
+                          </Table.Td>
+                          <Table.Td>
+                            <TextInput
+                              size="xs"
+                              placeholder="Voy."
+                              {...register(`nominationClients.${index}.voyageRef`)}
+                            />
+                          </Table.Td>
+                          <Table.Td>
+                            <TextInput
+                              size="xs"
+                              placeholder="Ref. No."
+                              {...register(`nominationClients.${index}.referenceNo`)}
+                            />
+                          </Table.Td>
+                          <Table.Td>
+                            <Controller
+                              control={control}
+                              name={`nominationClients.${index}.messageOrder`}
+                              render={({ field }) => (
+                                <Select
+                                  aria-label={`Message order for client ${index + 1}`}
+                                  size="xs"
+                                  data={[
+                                    { value: '1', label: '1st message' },
+                                    { value: '2', label: '2nd message' },
+                                    { value: '3', label: '3rd message' },
+                                  ]}
+                                  value={field.value == null ? null : String(field.value)}
+                                  onChange={(value) =>
+                                    field.onChange(value == null ? null : Number(value))
+                                  }
+                                  placeholder="Not assigned"
+                                  clearable
+                                />
+                              )}
+                            />
+                          </Table.Td>
+                          <Table.Td>
+                            {!isDefault && (
+                              <ActionIcon
+                                size="sm"
+                                color="red"
+                                variant="subtle"
+                                onClick={() => removeClient(index)}
+                                title="Remove row"
+                                aria-label="Remove client row"
+                              >
+                                ×
+                              </ActionIcon>
                             )}
-                          />
-                        </Table.Td>
-                        <Table.Td>
-                          <TextInput
-                            size="xs"
-                            placeholder="Voy."
-                            {...register(`nominationClients.${index}.voyageRef`)}
-                          />
-                        </Table.Td>
-                        <Table.Td>
-                          <TextInput
-                            size="xs"
-                            placeholder="Ref. No."
-                            {...register(`nominationClients.${index}.referenceNo`)}
-                          />
-                        </Table.Td>
-                        <Table.Td>
-                          <Controller
-                            control={control}
-                            name={`nominationClients.${index}.messageOrder`}
-                            render={({ field }) => (
-                              <Select
-                                aria-label={`Message order for client ${index + 1}`}
-                                size="xs"
-                                data={[
-                                  { value: '1', label: '1st message' },
-                                  { value: '2', label: '2nd message' },
-                                  { value: '3', label: '3rd message' },
-                                ]}
-                                value={field.value == null ? null : String(field.value)}
-                                onChange={(value) =>
-                                  field.onChange(value == null ? null : Number(value))
-                                }
-                                placeholder="Not assigned"
-                                clearable
-                              />
-                            )}
-                          />
-                        </Table.Td>
-                        <Table.Td>
-                          {!isDefault && (
-                            <ActionIcon
-                              size="sm"
-                              color="red"
-                              variant="subtle"
-                              onClick={() => removeClient(index)}
-                              title="Remove row"
-                              aria-label="Remove client row"
-                            >
-                              ×
-                            </ActionIcon>
-                          )}
-                        </Table.Td>
-                      </Table.Tr>
-                    );
-                  })}
-                </Table.Tbody>
-              </Table>
-              <Group mt="xs">
-                <Button
-                  variant="outline"
-                  size="xs"
-                  onClick={() =>
-                    appendClient({ type: '', name: '', sortOrder: clientFields.length })
-                  }
-                >
-                  + Add row
-                </Button>
-              </Group>
+                          </Table.Td>
+                        </Table.Tr>
+                      );
+                    })}
+                  </Table.Tbody>
+                </Table>
+                <Group mt="xs">
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    onClick={() =>
+                      appendClient({ type: '', name: '', sortOrder: clientFields.length })
+                    }
+                  >
+                    + Add row
+                  </Button>
+                </Group>
+              </div>
             </Fieldset>
           )}
 
           {/* Parcels */}
-          <Fieldset legend="Parcels">
+          <Fieldset id="nom-parcels" legend="Parcels">
             <ParcelsFieldArray
               control={control}
               setValue={setValue}
@@ -1499,7 +1534,7 @@ export function NominationForm({
             />
           </Fieldset>
 
-          <Fieldset legend="Message routing for this nomination">
+          <Fieldset id="nom-routing" legend="Message routing for this nomination">
             <Text size="xs" c="dimmed" mb="sm">
               Leave a message override empty to use its assigned client's group. Changes here affect
               this nomination only. Save before composing a message.
@@ -1639,7 +1674,7 @@ export function NominationForm({
 
           {/* Action buttons — create mode only; edit mode save button lives in the page right rail */}
           {!isReadOnly && mode === 'create' && (
-            <Group justify="flex-end" mt="xs">
+            <Group className="form-actions" justify="flex-end" mt="xs">
               <Button
                 variant="default"
                 onClick={() => {

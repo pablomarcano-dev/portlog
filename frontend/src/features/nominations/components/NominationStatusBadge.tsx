@@ -4,7 +4,7 @@ import type { NominationStatus } from '@portlog/schemas';
 const STATUS_COLORS: Record<NominationStatus, string> = {
   NOMINATED: 'blue',
   IN_PORT: 'teal',
-  BERTHED: 'cyan',
+  BERTHED: 'violet',
   FULL_AWAY: 'green',
   CANCELLED: 'red',
 };
@@ -23,7 +23,7 @@ interface NominationStatusBadgeProps {
 
 export function NominationStatusBadge({ status }: NominationStatusBadgeProps) {
   return (
-    <Badge color={STATUS_COLORS[status]} variant="light" size="sm">
+    <Badge className="status-label" color={STATUS_COLORS[status]} variant="light" size="sm">
       {STATUS_LABELS[status]}
     </Badge>
   );

@@ -5,8 +5,8 @@
  *
  * Covers:
  *   - Authenticated shell renders after programmatic login (no form login)
- *   - User email and role badge visible in header
- *   - Navigation to /master-data and tab strip visible
+ *   - User email and role visible in header
+ *   - Navigation to /master-data and category selector visible
  *   - Logout clears session and redirects to /login
  */
 
@@ -54,12 +54,11 @@ describe('Authenticated shell renders', () => {
     cy.get('header').contains(OPS_NAME).should('be.visible');
   });
 
-  it('shows the OPS role badge in the header', () => {
-    // AppShell renders <Badge variant="light">{currentUser.role}</Badge>
+  it('shows the OPS role in the header', () => {
     cy.get('header').contains('OPS').should('be.visible');
   });
 
-  it('shows the ADM role badge when logged in as ADM', () => {
+  it('shows the ADM role when logged in as ADM', () => {
     // Override the beforeEach login with an ADM login
     cy.loginAsADM();
     cy.visit('/');
@@ -69,34 +68,35 @@ describe('Authenticated shell renders', () => {
 });
 
 describe('Master Data navigation', () => {
-  it('navigates to /master-data and renders the tab strip', () => {
+  it('navigates to /master-data and renders the category selector', () => {
     cy.loginAsADM();
     cy.visit('/master-data/flags');
     cy.url().should('include', '/master-data');
 
     // Management sees the complete catalogue; OPS does not see Clients.
+    cy.get('[aria-label="Record category"]').click();
     MASTER_DATA_TAB_LABELS.forEach((label) => {
-      cy.contains('button', label).scrollIntoView().should('be.visible');
+      cy.contains('[role="option"]', label).scrollIntoView().should('be.visible');
     });
   });
 
-  it('tab strip shows an active tab matching the current route', () => {
+  it('category selector shows an active category matching the current route', () => {
     cy.loginAsADM();
     cy.visit('/master-data/flags');
-    // The active tab has aria-current="page" (set in MasterDataTabs for isActive tabs)
-    cy.get('[aria-current="page"]').contains('Flags').should('be.visible');
+    cy.get('[aria-label="Record category"]').should('have.value', 'Flags');
   });
 });
 
 describe('Logout', () => {
   it('clicking Logout redirects to /login', () => {
-    // AppShell renders <Button variant="subtle" size="sm" ...>Logout</Button>
-    cy.get('header').contains('button', 'Logout').click();
+    cy.get('[aria-label="Account menu"]').click();
+    cy.contains('button', 'Logout').click();
     cy.url().should('include', '/login');
   });
 
   it('after logout, visiting / redirects to /login', () => {
-    cy.get('header').contains('button', 'Logout').click();
+    cy.get('[aria-label="Account menu"]').click();
+    cy.contains('button', 'Logout').click();
     cy.url().should('include', '/login');
     // Subsequent navigation to "/" should redirect back to login
     cy.visit('/');

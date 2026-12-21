@@ -69,7 +69,7 @@ describe('Cargoes CRUD', () => {
     cy.url().should('include', '/master-data/cargoes');
     cy.get('[aria-label="Flash Search"]').should('be.visible');
     // Left rail "Flash Search" label
-    cy.contains('Flash Search').should('be.visible');
+    cy.contains('Search all records').should('be.visible');
   });
 
   // -------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { z } from 'zod';
-import { Center, Paper, Title, Stack } from '@mantine/core';
+import { Brand } from '../components/Brand';
 import { LoginForm } from '../components/LoginForm';
 import { accessTokenStore } from '../lib/auth/accessTokenStore';
 
@@ -20,13 +20,17 @@ export const Route = createFileRoute('/login')({
 
 function LoginPage() {
   return (
-    <Center h="100vh">
-      <Paper shadow="sm" p="xl" w={360}>
-        <Stack gap="lg">
-          <Title order={2}>Sign in</Title>
+    <main className="login">
+      <section className="port-scene">
+        <Brand />
+        <div className="scene-label">Maritime operations</div>
+      </section>
+      <section className="credentials">
+        <div>
+          <Brand />
           <LoginForm />
-        </Stack>
-      </Paper>
-    </Center>
+        </div>
+      </section>
+    </main>
   );
 }

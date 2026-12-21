@@ -1,132 +1,105 @@
-import { BranchSelector } from './BranchSelector';
 import type { ReactNode } from 'react';
 import { hasManagementAccess } from '@portlog/schemas';
-import {
-  AppShell as MantineAppShell,
-  Group,
-  Text,
-  Badge,
-  Button,
-  Loader,
-  Center,
-  UnstyledButton,
-} from '@mantine/core';
+import { AppShell as Shell, Menu, Center, Loader, UnstyledButton } from '@mantine/core';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useCurrentUser, useLogout } from '../lib/auth/queries';
+import { BranchSelector } from './BranchSelector';
+import { Brand, Icon } from './Brand';
 
-const NAV_LINKS = [
-  { label: 'Security', to: '/security' },
-  { label: 'Nominations', to: '/nominations' },
-  { label: 'Vessels', to: '/vessels' },
-  { label: 'Service Requests', to: '/service-requests' },
-  { label: 'Master Data', to: '/master-data/flags' },
-  { label: 'Changelog', to: '/changelog' },
+const sections = [
+  ['Nominations', '/nominations', 'nominations'],
+  ['Vessels', '/vessels', 'vessels'],
+  ['Service Requests', '/service-requests', 'requests'],
+  ['Master Data', '/master-data/flags', 'data'],
 ] as const;
 
-const ADMIN_NAV_LINKS = [{ label: 'Admin', to: '/admin/users' }] as const;
-
-interface AppShellProps {
-  children: ReactNode;
-}
-
-export function AppShell({ children }: AppShellProps) {
+export function AppShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
-  const routerState = useRouterState();
-  const currentPath = routerState.location.pathname;
-  const { data: currentUser, isPending } = useCurrentUser();
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const { data: user, isPending } = useCurrentUser();
   const logout = useLogout();
-
-  async function handleLogout() {
-    await logout.mutateAsync();
-    await navigate({ to: '/login' });
-  }
-
-  if (isPending) {
+  const manager = hasManagementAccess(user);
+  const name = user?.displayName?.trim() || user?.username || user?.email;
+  const links = sections.filter(([, , icon]) => icon !== 'data' || manager);
+  if (isPending)
     return (
       <Center h="100vh">
         <Loader />
       </Center>
     );
-  }
-
   return (
-    <MantineAppShell header={{ height: 56 }}>
-      <MantineAppShell.Header>
-        <Group h="100%" px="md" justify="space-between" wrap="nowrap">
-          <Text fw={600} visibleFrom="md">
-            Portlog
-          </Text>
-          <Group
-            component="nav"
-            aria-label="Main navigation"
-            gap="lg"
-            wrap="nowrap"
-            style={{ flex: 1, minWidth: 0, overflowX: 'auto' }}
-          >
-            {[
-              ...NAV_LINKS.filter(
-                (link) =>
-                  hasManagementAccess(currentUser) ||
-                  !['Master Data', 'Changelog'].includes(link.label),
-              ),
-              ...(currentUser?.role === 'ADM' ? ADMIN_NAV_LINKS : []),
-            ].map((link) => {
-              const isActive = currentPath.startsWith(link.to.split('/').slice(0, 2).join('/'));
-              return (
-                <UnstyledButton
-                  key={link.to}
-                  onClick={() => void navigate({ to: link.to })}
-                  style={{
-                    color: isActive ? 'var(--mantine-color-blue-7)' : 'var(--mantine-color-gray-7)',
-                    fontWeight: isActive ? 600 : 400,
-                    fontSize: 'var(--mantine-font-size-sm)',
-                    whiteSpace: 'nowrap',
-                    flexShrink: 0,
-                    borderBottom: isActive
-                      ? '2px solid var(--mantine-color-blue-6)'
-                      : '2px solid transparent',
-                    paddingBottom: 2,
-                  }}
-                  aria-current={isActive ? 'page' : undefined}
-                >
-                  {link.label}
-                </UnstyledButton>
-              );
-            })}
-          </Group>
-          <Group gap="sm" wrap="nowrap">
-            {currentUser !== undefined && (
-              <>
-                <BranchSelector user={currentUser} />
-                <Text
-                  size="sm"
-                  style={{ maxWidth: 200 }}
-                  truncate
-                  title={
-                    currentUser.displayName?.trim() || currentUser.username || currentUser.email
-                  }
-                >
-                  {currentUser.displayName?.trim() || currentUser.username || currentUser.email}
-                </Text>
-                <Badge variant="light" visibleFrom="sm">
-                  {currentUser.role}
-                </Badge>
-              </>
+    <Shell header={{ height: 64 }}>
+      <Shell.Header className="topbar">
+        <Menu position="bottom-start">
+          <Menu.Target>
+            <UnstyledButton className="mobile-menu" aria-label="Main navigation">
+              <Icon name="menu" size={22} />
+            </UnstyledButton>
+          </Menu.Target>
+          <Menu.Dropdown>
+            {links.map(([label, to, icon]) => (
+              <Menu.Item
+                key={to}
+                leftSection={<Icon name={icon} />}
+                onClick={() => void navigate({ to })}
+              >
+                {label}
+              </Menu.Item>
+            ))}
+          </Menu.Dropdown>
+        </Menu>
+        <Brand />
+        <nav aria-label="Main navigation">
+          {links.map(([label, to, icon]) => (
+            <UnstyledButton
+              key={to}
+              aria-current={path.split('/')[1] === to.split('/')[1] ? 'page' : undefined}
+              onClick={() => void navigate({ to })}
+            >
+              <Icon name={icon} />
+              {label}
+            </UnstyledButton>
+          ))}
+        </nav>
+        <div className="branch">{user && <BranchSelector user={user} />}</div>
+        <Menu position="bottom-end" width={220}>
+          <Menu.Target>
+            <UnstyledButton aria-label="Account menu" className="account">
+              <span>{name?.slice(0, 2).toUpperCase()}</span>
+              <div className="identity">
+                {name}
+                <small>{user?.role}</small>
+              </div>
+              <Icon name="down" size={15} />
+            </UnstyledButton>
+          </Menu.Target>
+          <Menu.Dropdown>
+            <Menu.Label style={{ overflowWrap: 'anywhere' }}>
+              {name} · {user?.role}
+            </Menu.Label>
+            <Menu.Item onClick={() => void navigate({ to: '/security' })}>
+              Account security
+            </Menu.Item>
+            {user?.role === 'ADM' && (
+              <Menu.Item onClick={() => void navigate({ to: '/admin/users' })}>
+                Admin · Users
+              </Menu.Item>
             )}
-            <Button
-              variant="subtle"
-              size="sm"
-              loading={logout.isPending}
-              onClick={() => void handleLogout()}
+            {manager && (
+              <Menu.Item onClick={() => void navigate({ to: '/changelog' })}>Changelog</Menu.Item>
+            )}
+            <Menu.Divider />
+            <Menu.Item
+              color="red"
+              disabled={logout.isPending}
+              onClick={() => void logout.mutateAsync().then(() => navigate({ to: '/login' }))}
             >
               Logout
-            </Button>
-          </Group>
-        </Group>
-      </MantineAppShell.Header>
-      <MantineAppShell.Main key={currentUser?.branchId ?? 'national'}>
-        {children}
-      </MantineAppShell.Main>
-    </MantineAppShell>
+            </Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
+      </Shell.Header>
+      <Shell.Main key={user?.branchId ?? 'national'}>{children}</Shell.Main>
+    </Shell>
   );
 }

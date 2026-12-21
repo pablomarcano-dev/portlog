@@ -32,7 +32,7 @@ export function ServiceRequestTable({ items, isLoading, onRowClick }: Props) {
 
   if (items.length === 0) {
     return (
-      <Text size="sm" c="dimmed" py="md">
+      <Text size="sm" c="dimmed" p="xl" ta="center">
         No service requests match the current filter.
       </Text>
     );
@@ -40,7 +40,7 @@ export function ServiceRequestTable({ items, isLoading, onRowClick }: Props) {
 
   return (
     <Table.ScrollContainer minWidth={1100}>
-      <Table striped highlightOnHover withTableBorder>
+      <Table verticalSpacing="sm" highlightOnHover>
         <Table.Thead>
           <Table.Tr>
             <Table.Th>Control No.</Table.Th>
@@ -60,6 +60,10 @@ export function ServiceRequestTable({ items, isLoading, onRowClick }: Props) {
           {items.map((item) => (
             <Table.Tr
               key={item.id}
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') onRowClick(item.id);
+              }}
               onClick={() => onRowClick(item.id)}
               style={{ cursor: 'pointer' }}
             >

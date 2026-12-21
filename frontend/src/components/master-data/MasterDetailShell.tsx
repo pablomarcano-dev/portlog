@@ -277,7 +277,12 @@ export function MasterDetailShell<TForm extends FieldValues>({
       style={{ height: '100%' }}
     >
       <FormProvider {...form}>
-        <Grid h="100%" gutter={0} styles={{ inner: { height: '100%', minHeight: 0 } }}>
+        <Grid
+          className="directory"
+          h="100%"
+          gutter={0}
+          styles={{ inner: { height: '100%', minHeight: 0 } }}
+        >
           {/* Left rail — record list + Flash Search */}
           <Grid.Col
             span={3}
@@ -291,7 +296,7 @@ export function MasterDetailShell<TForm extends FieldValues>({
           >
             <Stack gap="xs" p="sm" style={{ flexShrink: 0 }}>
               <Text size="xs" fw={600} tt="uppercase" c="dimmed">
-                Flash Search
+                Search all records
               </Text>
               <FlashSearch
                 searchFn={searchFn}
@@ -303,7 +308,7 @@ export function MasterDetailShell<TForm extends FieldValues>({
                   records that have not been paged in yet. */}
               <TextInput
                 size="xs"
-                placeholder="Filter list…"
+                placeholder="Filter loaded records…"
                 value={listFilter}
                 onChange={(e) => setListFilter(e.currentTarget.value)}
                 aria-label={`Filter ${entityKey} list`}

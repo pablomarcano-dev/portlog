@@ -15,7 +15,7 @@ describe('Flags CRUD', () => {
   // ── List ─────────────────────────────────────────────────────────────────
 
   it('renders the list and Flash Search input', () => {
-    cy.contains('Flash Search').should('be.visible');
+    cy.contains('Search all records').should('be.visible');
     cy.get('input[placeholder="Search flags..."]').should('be.visible');
   });
 

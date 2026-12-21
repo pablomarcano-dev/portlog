@@ -44,7 +44,29 @@ boot.finally(() => {
   createRoot(rootEl).render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
-        <MantineProvider>
+        <MantineProvider
+          theme={{
+            defaultRadius: 'md',
+            fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
+            primaryShade: 7,
+            colors: {
+              blue: [
+                '#edf6ff',
+                '#dcedff',
+                '#b5d7ff',
+                '#88bfff',
+                '#559ffc',
+                '#3386ef',
+                '#1d70dc',
+                '#165cc1',
+                '#144fa4',
+                '#153f7c',
+              ],
+            },
+            black: '#12283e',
+            headings: { fontWeight: '650' },
+          }}
+        >
           <Notifications />
           <RouterProvider router={router} />
         </MantineProvider>

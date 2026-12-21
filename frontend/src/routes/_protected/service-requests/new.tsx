@@ -35,7 +35,7 @@ function NewServiceRequestPage() {
     const guidance = getBranchAssignmentGuidance(user.role);
 
     return (
-      <Stack p="xl" gap="md">
+      <Stack className="work-page">
         <Title order={2}>New service request</Title>
         <Alert color="yellow" variant="light" title="A branch is required to create requests">
           <Stack gap="sm">
@@ -67,7 +67,7 @@ function NewServiceRequestPage() {
   }
 
   return (
-    <Stack p="xl" gap="md">
+    <Stack className="work-page">
       <ServiceRequestStepper
         type={type}
         vesselId={vesselId}

@@ -5,3 +5,648 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  --ink: #112940;
+  --muted: #596e83;
+  --line: #dce4ec;
+  --ocean: #165cc1;
+  --canvas: #f4f7fa;
+  --mantine-color-dimmed: var(--muted);
+}
+body {
+  background: var(--canvas);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+.topbar.mantine-AppShell-header {
+  display: flex;
+  align-items: center;
+  padding: 0 clamp(16px, 3vw, 56px);
+  gap: 24px;
+  background: #0e263d;
+  color: white;
+  border: 0;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 23px;
+  letter-spacing: -0.8px;
+  font-weight: 700;
+}
+.brand img {
+  width: 34px;
+  height: 34px;
+}
+.topbar nav,
+.topbar nav button,
+.account,
+.mobile-menu {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  gap: 8px;
+}
+.topbar nav {
+  margin-left: 12px;
+}
+.topbar nav button {
+  color: #c4d2df;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 0 14px;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+.topbar nav button:hover,
+.topbar nav button[aria-current] {
+  color: white;
+  background: #ffffff0b;
+}
+.topbar nav button[aria-current] {
+  box-shadow: inset 0 -3px #4adbc5;
+}
+.topbar nav button[aria-current] svg {
+  color: #4adbc5;
+}
+.branch {
+  margin-left: auto;
+  min-width: 0;
+}
+.branch .mantine-Select-root {
+  max-width: min(17vw, 198px);
+}
+.branch .mantine-Input-input {
+  color: white;
+  background: #ffffff09;
+  border-color: #ffffff38;
+  font-size: 13px;
+}
+.branch .mantine-Input-section {
+  color: #c4d2df;
+}
+.account > span {
+  display: grid;
+  place-items: center;
+  background: #cef4ef;
+  color: #115259;
+  width: 33px;
+  height: 33px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+}
+.mobile-menu {
+  display: none;
+}
+.work-page {
+  width: 100%;
+  max-width: 1640px;
+  margin: auto;
+  padding: clamp(16px, 3vw, 48px) !important;
+  padding-top: clamp(22px, 2.3vw, 40px) !important;
+  gap: 22px;
+}
+.mantine-Title {
+  letter-spacing: -0.035em;
+  color: var(--ink);
+}
+h2.mantine-Title {
+  font-size: clamp(24px, 2.1vw, 32px);
+  margin-bottom: 4px;
+}
+.mantine-InputWrapper-label {
+  font-weight: 550;
+  font-size: 13px;
+  color: #344d63;
+  margin-bottom: 4px;
+}
+.mantine-Input-input:not(:disabled):not(:focus):not([data-error]):not([data-variant='unstyled']) {
+  border-color: #cdd8e2;
+}
+.mantine-Input-input:focus-within {
+  box-shadow: 0 0 0 3px #2875ed1a;
+}
+.mantine-Button-root {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.mantine-Button-root[data-variant='filled']:not(:disabled) {
+  box-shadow:
+    0 2px 3px #15375717,
+    inset 0 1px #ffffff19;
+}
+.mantine-Button-root[data-variant='default'] {
+  border-color: #cdd8e2;
+  color: #284158;
+}
+.panel,
+.mantine-Paper-root[data-with-border],
+#nomination-form fieldset,
+.directory-bar,
+.jump-links,
+.form-actions {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow:
+    0 2px 4px #18334e05,
+    0 5px 14px #18334e03;
+  min-width: 0;
+}
+.panel {
+  overflow: hidden;
+}
+.mantine-Table-table {
+  background: white;
+  font-size: 14px;
+  --table-border-color: #e4ebf1;
+  --table-striped-color: #f9fbfd;
+  --table-highlight-on-hover: #eff7ff;
+}
+.mantine-Table-thead .mantine-Table-th {
+  background: #f7f9fc;
+  color: #52667b;
+  font-size: 12px;
+  font-weight: 600;
+  border-block: 1px solid #e3eaf0;
+}
+.ledger .mantine-Table-th,
+.ledger .mantine-Table-td {
+  padding-inline: 16px;
+}
+.ledger .mantine-Table-th {
+  height: 44px;
+}
+.ledger .mantine-Table-tr[tabindex]:focus-visible {
+  outline: 2px solid var(--ocean);
+  outline-offset: -2px;
+}
+.ledger .mantine-Table-td {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.ledger .mantine-Table-td:last-child svg {
+  color: #8298ac;
+}
+.ledger .mantine-Table-tr:hover td:first-child {
+  color: var(--ocean);
+}
+.scroll-table,
+.status-tabs,
+.jump-links {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.nomination-table {
+  min-width: 1024px;
+}
+.vessel-name {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+}
+.vessel-name svg {
+  flex: none;
+  box-sizing: content-box;
+  padding: 8px;
+  border-radius: 9px;
+  color: #247581;
+  background: #eaf6f6;
+}
+.vessel-name > div {
+  min-width: 0;
+}
+.status-label.mantine-Badge-root {
+  text-transform: none;
+  font-weight: 600;
+  letter-spacing: 0;
+  height: 24px;
+  font-size: 12px;
+  padding: 0 10px;
+}
+.status-label .mantine-Badge-label:before {
+  display: inline-block;
+  vertical-align: middle;
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.status-tabs,
+.jump-links {
+  display: flex;
+  gap: 24px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+.status-tabs button,
+.jump-links button {
+  padding: 15px 2px;
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.status-tabs button[aria-pressed='true'],
+.status-tabs button:hover,
+.jump-links button:hover {
+  color: var(--ocean);
+  box-shadow: inset 0 -3px currentColor;
+}
+.toolbar,
+.advanced,
+.page-controls,
+.directory-bar {
+  padding: 16px 20px;
+}
+.toolbar > :first-child {
+  flex: 1 1 280px;
+  max-width: 460px;
+}
+.advanced {
+  padding-top: 0;
+}
+.advanced > * {
+  flex: 1 1 156px;
+  min-width: 0;
+}
+.page-controls {
+  border-top: 1px solid var(--line);
+}
+.directory-bar {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  border-radius: 0;
+  border-width: 0 0 1px;
+}
+.directory {
+  background: white;
+}
+.directory > .mantine-Grid-inner > .mantine-Grid-col:first-child {
+  background: #f7f9fc;
+}
+.directory
+  > .mantine-Grid-inner
+  > .mantine-Grid-col:nth-child(2)
+  > .mantine-Stack
+  > .mantine-Paper-root {
+  padding-block: 14px;
+}
+.directory [title='Delete'] {
+  color: #b42838;
+}
+.jump-links {
+  position: sticky;
+  top: 72px;
+  z-index: 15;
+  box-shadow: 0 4px 18px #0f264013;
+}
+#nomination-form fieldset {
+  scroll-margin-top: 145px;
+  padding: 18px;
+  margin: 5px 0;
+}
+#nomination-form legend {
+  font-weight: 650;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  padding: 0 7px;
+}
+#nomination-form .scroll-table table {
+  min-width: 820px;
+}
+.form-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  padding: 14px;
+  box-shadow: 0 -4px 18px #0f26400b;
+}
+.request-form,
+.port-search {
+  padding: clamp(16px, 2vw, 32px);
+  overflow: visible;
+}
+.request-form {
+  max-width: 1240px;
+  margin: auto;
+  width: 100%;
+}
+.request-form .mantine-Stepper-steps {
+  background: #f5f8fc;
+  padding: 18px;
+  border-radius: 10px;
+}
+.request-form .mantine-Stepper-content {
+  padding-inline: 6px;
+}
+.empty-port {
+  background: url(/harbor.svg) center 68% / cover;
+  border-radius: 12px;
+  height: 300px;
+}
+.login {
+  display: grid;
+  grid-template-columns: 55fr 45fr;
+  min-height: 100dvh;
+  background: white;
+}
+.port-scene {
+  background: #102a40 url(/harbor.svg) center / cover;
+  color: white;
+  padding: clamp(32px, 5vw, 90px);
+}
+.port-scene .brand {
+  font-size: 32px;
+}
+.port-scene img {
+  width: 44px;
+  height: 44px;
+}
+.scene-label {
+  font-size: 13px;
+  font-weight: 550;
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+  margin-top: 14px;
+  color: #c6ebed;
+}
+.credentials {
+  display: grid;
+  place-items: center;
+  padding: 28px;
+}
+.credentials > div {
+  width: min(100%, 370px);
+}
+.credentials .brand {
+  display: none;
+}
+.credentials h1 {
+  font-weight: 650;
+  letter-spacing: -0.045em;
+  font-size: 34px;
+  margin-bottom: 6px;
+}
+.credentials .mantine-Input-input,
+.credentials .mantine-Button-root {
+  height: 46px;
+}
+.credentials .mantine-Button-root[type='submit'] {
+  margin-top: 6px;
+}
+@media (max-width: 1130px) {
+  .topbar.mantine-AppShell-header {
+    gap: 14px;
+    padding: 0 18px;
+  }
+  .topbar nav {
+    gap: 0;
+    margin: 0;
+  }
+  .topbar nav button {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+  .request-form .mantine-Stepper-stepDescription {
+    display: none;
+  }
+}
+@media (max-width: 1100px) {
+  .topbar nav {
+    display: none;
+  }
+  .mobile-menu {
+    display: flex;
+  }
+  .branch .mantine-Select-root {
+    max-width: 32vw;
+  }
+  .actions-open {
+    position: fixed;
+    right: 0;
+    top: 64px;
+    bottom: 0;
+    z-index: 40;
+    box-shadow: -10px 0 24px #0f264020;
+  }
+  .request-form .mantine-Stepper-stepBody {
+    display: none;
+  }
+  .request-form .mantine-Stepper-step[data-progress] .mantine-Stepper-stepBody {
+    display: block;
+  }
+  .request-form .mantine-Stepper-steps {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .request-form .mantine-Stepper-separator {
+    margin: 0;
+  }
+}
+@media (max-width: 760px) {
+  .login {
+    display: flex;
+    flex-direction: column;
+  }
+  .port-scene {
+    background-position: center 67%;
+    height: 30dvh;
+    min-height: 170px;
+    padding: 20px;
+    background-image: linear-gradient(#0e263ddd, transparent 65%), url(/harbor.svg);
+  }
+  .port-scene .brand {
+    font-size: 23px;
+  }
+  .port-scene img {
+    width: 32px;
+    height: 32px;
+  }
+  .scene-label,
+  .account > svg {
+    display: none;
+  }
+  .credentials {
+    padding: 32px 22px;
+  }
+  .topbar.mantine-AppShell-header {
+    gap: 10px;
+    padding: 0 12px;
+  }
+  .brand {
+    font-size: 19px;
+    gap: 5px;
+  }
+  .brand img {
+    width: 26px;
+    height: 26px;
+  }
+  .branch .mantine-Select-root {
+    max-width: 35vw;
+  }
+  .directory > .mantine-Grid-inner > .mantine-Grid-col {
+    flex-basis: 100%;
+    max-width: 100%;
+    height: 33% !important;
+  }
+  .directory > .mantine-Grid-inner > .mantine-Grid-col:last-child {
+    height: 67% !important;
+  }
+  .directory-bar {
+    padding: 10px 14px;
+    gap: 12px;
+  }
+  .directory-bar h3 {
+    font-size: 16px;
+    white-space: nowrap;
+  }
+  .directory-bar .mantine-Select-root {
+    min-width: 0;
+  }
+  #nomination-form .mantine-Grid-col,
+  .request-form .mantine-Grid-col,
+  .directory .mantine-Grid-col .mantine-Grid-col {
+    flex-basis: 100%;
+    max-width: 100%;
+  }
+  .toolbar,
+  .advanced,
+  .page-controls {
+    padding: 12px;
+  }
+  .toolbar > :first-child {
+    flex-basis: 100%;
+  }
+  .toolbar > * {
+    max-width: 100%;
+  }
+  .jump-links,
+  .status-tabs {
+    gap: 16px;
+    padding: 0 12px;
+  }
+  .jump-links button,
+  .status-tabs button {
+    font-size: 13px;
+    padding-block: 12px;
+  }
+  .request-form .mantine-Stepper-steps {
+    padding: 8px;
+  }
+  .request-form .mantine-Stepper-separator {
+    display: none;
+  }
+  .form-actions {
+    gap: 6px;
+    padding: 8px;
+    flex-wrap: wrap;
+  }
+  .form-actions .mantine-Button-root {
+    padding: 0 9px;
+  }
+}
+.identity {
+  font-size: 13px;
+  max-width: 135px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.identity small {
+  display: block;
+  color: #b4c9dc;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+.branch-notice {
+  border-left: 3px solid #3f86e8;
+  background: #e9f2fd;
+  padding: 8px 14px;
+  border-radius: 5px;
+}
+@media (min-width: 1101px) and (max-width: 1220px) {
+  .identity {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .identity {
+    display: none;
+  }
+  .work-page {
+    padding: 18px 14px !important;
+    gap: 15px;
+  }
+  .nomination-table {
+    min-width: 0;
+    display: block;
+  }
+  .nomination-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .nomination-table tbody {
+    display: block;
+  }
+  .nomination-table tbody tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 5px 12px;
+    padding: 14px;
+    border-top: 1px solid var(--line);
+    align-items: center;
+  }
+  .ledger .nomination-table tbody td {
+    width: auto !important;
+    padding: 0;
+    min-width: 0;
+  }
+  .nomination-table td:nth-child(6) {
+    grid-row: 1;
+    grid-column: 2;
+    text-align: right;
+  }
+  .nomination-table td:nth-child(8) {
+    display: none;
+  }
+  .nomination-table td:nth-child(n + 2):not(:nth-child(6)) p {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .nomination-table td:nth-child(3) p:before {
+    content: 'Voyage ';
+  }
+  .nomination-table td:nth-child(4) p:before {
+    content: 'Port ';
+  }
+  .nomination-table td:nth-child(5) p:before {
+    content: 'Nominated ';
+  }
+  .nomination-table td:nth-child(7) p:before {
+    content: 'Created ';
+  }
+  .nomination-table td:nth-child(7) {
+    grid-column: 1/-1;
+    text-align: left;
+  }
+  .request-form .mantine-Stepper-step[data-progress] .mantine-Stepper-stepBody {
+    display: none;
+  }
+  .request-form .mantine-Stepper-steps {
+    justify-content: space-between;
+  }
+  .nomination-table td:nth-child(5),
+  .nomination-table td:nth-child(3) {
+    text-align: right;
+  }
+}

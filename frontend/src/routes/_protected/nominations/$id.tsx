@@ -56,7 +56,7 @@ function NominationDetail({ id }: { id: string }) {
   const { data: nomination, isLoading, isError, error } = useNomination(id);
   const updateNomination = useUpdateNomination(id);
   const { data: pedr } = usePedrByNomination(id);
-  const [rightOpen, setRightOpen] = useState(true);
+  const [rightOpen, setRightOpen] = useState(() => window.innerWidth >= 900);
   const [formOpen, setFormOpen] = useState(false);
   const [clientsOpen, setClientsOpen] = useState(false);
   const [messagesOpen, setMessagesOpen] = useState(false);
@@ -135,7 +135,13 @@ function NominationDetail({ id }: { id: string }) {
   };
 
   return (
-    <Box style={{ display: 'flex', height: 'calc(100vh - 56px)', overflow: 'hidden' }}>
+    <Box
+      style={{
+        display: 'flex',
+        height: 'calc(100dvh - var(--app-shell-header-height))',
+        overflow: 'hidden',
+      }}
+    >
       {/* Main content */}
       <Box style={{ flex: 1, overflowY: 'auto' }}>
         <Container size="xl" py="lg">
@@ -343,8 +349,10 @@ function NominationDetail({ id }: { id: string }) {
 
       {/* Right rail: Save button + hub actions + status history + email actions */}
       <Box
+        className={rightOpen ? 'actions-open' : 'actions-closed'}
         style={{
           width: rightOpen ? 280 : 42,
+          background: 'white',
           borderLeft: '1px solid var(--mantine-color-gray-3)',
           flexShrink: 0,
           display: 'flex',
@@ -364,6 +372,8 @@ function NominationDetail({ id }: { id: string }) {
           }}
         >
           <UnstyledButton
+            aria-label="Nomination actions"
+            aria-expanded={rightOpen}
             onClick={() => setRightOpen((o) => !o)}
             style={{
               fontSize: 12,

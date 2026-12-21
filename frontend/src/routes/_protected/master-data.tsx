@@ -10,7 +10,7 @@ export const Route = createFileRoute('/_protected/master-data')({
 function MasterDataLayout() {
   return (
     <ManagementAccess>
-      <Stack gap={0} h="calc(100vh - 56px)">
+      <Stack gap={0} h="calc(100dvh - var(--app-shell-header-height))">
         <Box style={{ flexShrink: 0 }}>
           <MasterDataTabs />
         </Box>

@@ -1,3 +1,4 @@
+import { Icon } from '../../../components/Brand';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import {
@@ -130,111 +131,121 @@ function UsersAdminScreen() {
   }
 
   return (
-    <Box p="xl">
+    <Box className="work-page">
       <Group justify="space-between" mb="lg">
-        <Title order={3}>User Management</Title>
-        <Button onClick={() => setCreateOpen(true)}>New User</Button>
+        <Title order={2}>User Management</Title>
+        <Button leftSection={<Icon name="plus" />} onClick={() => setCreateOpen(true)}>
+          New User
+        </Button>
       </Group>
 
-      <Table striped highlightOnHover withTableBorder withColumnBorders>
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>Email</Table.Th>
-            <Table.Th>Name</Table.Th>
-            <Table.Th>Role</Table.Th>
-            <Table.Th>Branch</Table.Th>
-            <Table.Th>Operational role</Table.Th>
-            <Table.Th>Status</Table.Th>
-            <Table.Th>Last Login</Table.Th>
-            <Table.Th style={{ width: 160 }}>Actions</Table.Th>
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {users?.map((user) => (
-            <Table.Tr key={user.id}>
-              <Table.Td>
-                <Text size="sm">{user.email}</Text>
-                {user.username && (
-                  <Text size="xs" c="dimmed">
-                    {user.username}
-                  </Text>
-                )}
-              </Table.Td>
-              <Table.Td>
-                <Text size="sm" c={user.displayName ? undefined : 'dimmed'}>
-                  {user.displayName ?? '—'}
-                </Text>
-              </Table.Td>
-              <Table.Td>
-                <Badge variant="light" color={user.role === 'ADM' ? 'violet' : 'blue'} size="sm">
-                  {user.role}
-                </Badge>
-              </Table.Td>
-              <Table.Td>{user.branch?.name ?? '—'}</Table.Td>
-              <Table.Td>{operationalRoleLabel(user.operationalRole)}</Table.Td>
-              <Table.Td>
-                <Badge variant="dot" color={user.isActive ? 'green' : 'gray'} size="sm">
-                  {user.isActive ? 'Active' : 'Inactive'}
-                </Badge>
-              </Table.Td>
-              <Table.Td>
-                <Text size="sm" c="dimmed">
-                  {formatDate(user.lastLoginAt)}
-                </Text>
-              </Table.Td>
-              <Table.Td>
-                <Group gap={4}>
-                  <Tooltip label="Edit">
-                    <ActionIcon
-                      variant="subtle"
+      <section className="panel ledger">
+        <Table.ScrollContainer minWidth={970}>
+          <Table verticalSpacing="sm" highlightOnHover>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>Email</Table.Th>
+                <Table.Th>Name</Table.Th>
+                <Table.Th>Role</Table.Th>
+                <Table.Th>Branch</Table.Th>
+                <Table.Th>Operational role</Table.Th>
+                <Table.Th>Status</Table.Th>
+                <Table.Th>Last Login</Table.Th>
+                <Table.Th style={{ width: 160 }}>Actions</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {users?.map((user) => (
+                <Table.Tr key={user.id}>
+                  <Table.Td>
+                    <Text size="sm">{user.email}</Text>
+                    {user.username && (
+                      <Text size="xs" c="dimmed">
+                        {user.username}
+                      </Text>
+                    )}
+                  </Table.Td>
+                  <Table.Td>
+                    <Text size="sm" c={user.displayName ? undefined : 'dimmed'}>
+                      {user.displayName ?? '—'}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td>
+                    <Badge
+                      variant="light"
+                      color={user.role === 'ADM' ? 'violet' : 'blue'}
                       size="sm"
-                      onClick={() => setEditTarget(user)}
-                      aria-label="Edit user"
                     >
-                      ✏️
-                    </ActionIcon>
-                  </Tooltip>
-                  <Tooltip label="Reset password">
-                    <ActionIcon
-                      variant="subtle"
-                      size="sm"
-                      onClick={() => setResetTarget(user)}
-                      aria-label="Reset password"
-                    >
-                      🔑
-                    </ActionIcon>
-                  </Tooltip>
-                  <Tooltip label="Send credentials by email">
-                    <ActionIcon
-                      variant="subtle"
-                      size="sm"
-                      loading={sendCredentials.isPending}
-                      onClick={() => void handleSendCredentials(user)}
-                      aria-label="Send credentials"
-                    >
-                      ✉️
-                    </ActionIcon>
-                  </Tooltip>
-                  <Tooltip
-                    label={user.id === currentUser?.id ? 'Cannot delete yourself' : 'Delete'}
-                  >
-                    <ActionIcon
-                      variant="subtle"
-                      color="red"
-                      size="sm"
-                      disabled={user.id === currentUser?.id}
-                      onClick={() => setDeleteTarget(user)}
-                      aria-label="Delete user"
-                    >
-                      🗑️
-                    </ActionIcon>
-                  </Tooltip>
-                </Group>
-              </Table.Td>
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
+                      {user.role}
+                    </Badge>
+                  </Table.Td>
+                  <Table.Td>{user.branch?.name ?? '—'}</Table.Td>
+                  <Table.Td>{operationalRoleLabel(user.operationalRole)}</Table.Td>
+                  <Table.Td>
+                    <Badge variant="dot" color={user.isActive ? 'green' : 'gray'} size="sm">
+                      {user.isActive ? 'Active' : 'Inactive'}
+                    </Badge>
+                  </Table.Td>
+                  <Table.Td>
+                    <Text size="sm" c="dimmed">
+                      {formatDate(user.lastLoginAt)}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td>
+                    <Group gap={4}>
+                      <Tooltip label="Edit">
+                        <ActionIcon
+                          variant="subtle"
+                          size="sm"
+                          onClick={() => setEditTarget(user)}
+                          aria-label="Edit user"
+                        >
+                          <Icon name="edit" size={16} />
+                        </ActionIcon>
+                      </Tooltip>
+                      <Tooltip label="Reset password">
+                        <ActionIcon
+                          variant="subtle"
+                          size="sm"
+                          onClick={() => setResetTarget(user)}
+                          aria-label="Reset password"
+                        >
+                          <Icon name="key" size={16} />
+                        </ActionIcon>
+                      </Tooltip>
+                      <Tooltip label="Send credentials by email">
+                        <ActionIcon
+                          variant="subtle"
+                          size="sm"
+                          loading={sendCredentials.isPending}
+                          onClick={() => void handleSendCredentials(user)}
+                          aria-label="Send credentials"
+                        >
+                          <Icon name="mail" size={16} />
+                        </ActionIcon>
+                      </Tooltip>
+                      <Tooltip
+                        label={user.id === currentUser?.id ? 'Cannot delete yourself' : 'Delete'}
+                      >
+                        <ActionIcon
+                          variant="subtle"
+                          color="red"
+                          size="sm"
+                          disabled={user.id === currentUser?.id}
+                          onClick={() => setDeleteTarget(user)}
+                          aria-label="Delete user"
+                        >
+                          <Icon name="trash" size={16} />
+                        </ActionIcon>
+                      </Tooltip>
+                    </Group>
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
+      </section>
 
       {/* Create modal */}
       <CreateUserModal open={createOpen} onClose={() => setCreateOpen(false)} />
