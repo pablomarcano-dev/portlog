@@ -1413,6 +1413,23 @@ describe('NominationsService', () => {
       mockPrisma.nomination.count.mockResolvedValue(0);
     });
 
+    it('filters active timesheets before counting and paginating', async () => {
+      mockPrisma.sofTimesheet.findMany.mockResolvedValueOnce(
+        ['All fast', 'Sailed full away', 'Anchored'].map((name, index) => ({
+          nominationId: String(index),
+          entries: [{ activity: { name }, occurredAt: new Date(0), order: 0 }],
+        })),
+      );
+      await service.list({ page: 2, pageSize: 25, scope: 'active' });
+      const call = mockPrisma.nomination.findMany.mock.calls.at(-1)![0];
+      expect(call.skip).toBe(25);
+      expect(call.where.AND[0].OR[0].AND).toEqual([
+        { status: { not: 'CANCELLED' } },
+        { id: { in: ['0', '2'] } },
+      ]);
+      expect(mockPrisma.nomination.count).toHaveBeenCalledWith({ where: call.where });
+    });
+
     it('does not derive FULL_AWAY from a sent test SOF', async () => {
       await service.list({ page: 1, pageSize: 25, status: 'FULL_AWAY' } as never);
 

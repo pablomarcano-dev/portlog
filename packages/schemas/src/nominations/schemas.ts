@@ -169,6 +169,7 @@ export const NominationStatusTransitionSchema = z
 // ---------------------------------------------------------------------------
 export const NominationListQuerySchema = z.object({
   status: NominationStatusSchema.optional(),
+  scope: z.enum(['active', 'all']).optional(),
   portId: cuidFk.optional(),
   country: z.string().max(120).optional(),
   shipParticularId: cuidFk.optional(),

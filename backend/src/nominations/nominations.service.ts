@@ -642,7 +642,8 @@ export class NominationsService {
 
     // Status is derived (IN_PORT / FULL_AWAY are not stored), so a status filter
     // is translated into an equivalent where clause to keep pagination correct.
-    if (status) {
+    const activeOnly = !status && query.scope === 'active';
+    if (status || activeOnly) {
       if (status === 'CANCELLED') and.push({ status: 'CANCELLED' });
       else {
         // Derive before pagination; a final email alone must not override saved SOF events.
@@ -656,12 +657,25 @@ export class NominationsService {
           },
         });
         const matchingIds = timesheets
-          .filter((sof) => deriveSofStatus(sof.entries, now) === status)
+          .filter((sof) => {
+            const derived = deriveSofStatus(sof.entries, now);
+            return activeOnly ? derived !== 'FULL_AWAY' : derived === status;
+          })
           .map((sof) => sof.nominationId);
         and.push({
           OR: [
             { AND: [{ status: { not: 'CANCELLED' } }, { id: { in: matchingIds } }] },
-            { AND: [{ sofTimesheet: { is: null } }, statusWhere(status, now)] },
+            {
+              AND: [
+                { sofTimesheet: { is: null } },
+                status
+                  ? statusWhere(status, now)
+                  : {
+                      status: { not: 'CANCELLED' },
+                      OR: [{ layDaysLast: null }, { NOT: statusWhere('FULL_AWAY', now) }],
+                    },
+              ],
+            },
           ],
         });
       }
