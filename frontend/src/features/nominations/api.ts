@@ -18,11 +18,15 @@ import {
   type SofTimesheetResponse,
 } from '@portlog/schemas';
 import { z } from 'zod';
+import { activeList } from './activeList';
 
 export const nominationsApi = {
   list: async (q: Partial<NominationListSearch>): Promise<NominationListResponse> => {
     const params = new URLSearchParams();
-    if (q.scope) params.set('scope', q.scope);
+    if (import.meta.env.VITE_BETA_REVISION && q.scope === 'active' && !q.status) {
+      return activeList(q, nominationsApi.list);
+    }
+    if (q.scope && !import.meta.env.VITE_BETA_REVISION) params.set('scope', q.scope);
     if (q.status) params.set('status', q.status);
     if (q.portId) params.set('portId', q.portId);
     if (q.country) params.set('country', q.country);

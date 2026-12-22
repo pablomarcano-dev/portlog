@@ -11,7 +11,17 @@ analytics. Anyone who can reach the hostname can open the login screen. The
 usual Portlog permissions apply after sign-in. If access must be limited to a
 group, put the hostname behind the company's access gateway before sharing it.
 
-## Release order
+## Frontend-only rollout on the existing server
+
+The beta build uses the existing API's three status filters to assemble the
+active list in creation order. Production can remain on 2c70f8c. This mode
+does not require a backend deployment or a merge to main. Use the reviewed
+static build and a separate container on the shared network on hosts with
+limited space. Preserve the existing main release controller. The GitHub
+workflow below is a separate option for future releases, pending server
+configuration.
+
+## Optional managed release order
 
 1. Review and merge only `codex/beta-infrastructure` into `main`. This adds the
    optional active nomination filter and the deployment tools. It keeps the
