@@ -1,0 +1,37 @@
+name: Deploy beta frontend
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Full reviewed commit SHA at the tip of codex/enterprise-redesign
+        required: true
+        type: string
+permissions: {}
+# Serialize with production because both jobs use the same edge proxy.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+jobs:
+  beta:
+    if: github.ref == 'refs/heads/main'
+    environment: beta
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Request the reviewed beta revision
+        env:
+          SHA: ${{ inputs.revision }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          HOST_KEYS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          BETA_KEY: ${{ secrets.BETA_DEPLOY_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
+          umask 077
+          temp=$(mktemp -d)
+          trap 'rm -f "$temp/key" "$temp/known_hosts"; rmdir "$temp"' EXIT
+          printf '%s\n' "$BETA_KEY" > "$temp/key"
+          printf '%s\n' "$HOST_KEYS" > "$temp/known_hosts"
+          ssh -i "$temp/key" -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$temp/known_hosts" \
+            -o ConnectTimeout=30 "root@$DEPLOY_HOST" "beta $SHA"

@@ -1,0 +1,18 @@
+# Two slots for switching releases. Neither publishes ports or receives app secrets.
+services:
+  beta:
+    image: portlog-beta:${BETA_SLOT:?set BETA_SLOT}
+    restart: unless-stopped
+    networks:
+      edge:
+        aliases:
+          - portlog-beta-${BETA_SLOT}
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1/login']
+      interval: 3s
+      timeout: 2s
+      retries: 10
+networks:
+  edge:
+    external: true
+    name: ${BETA_NETWORK:?set BETA_NETWORK}

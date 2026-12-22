@@ -55,3 +55,6 @@ backend/scripts/*.d.ts
 # Raw scanner artifacts are bulky and regenerable; the triaged SUMMARY.md is not.
 security/reports/*/
 security/targets.env
+
+# Server-generated beta virtual host
+/nginx/conf.d/zz-portlog-beta.conf*
