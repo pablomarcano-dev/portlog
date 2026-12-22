@@ -2,7 +2,12 @@ export function Brand() {
   return (
     <span className="brand">
       <img width="36" height="36" alt="" src="/favicon.svg" />
-      Portlog
+      <span>
+        Portlog
+        {import.meta.env.VITE_BETA_REVISION && (
+          <small className="beta-label">Beta · Live data</small>
+        )}
+      </span>
     </span>
   );
 }

@@ -17,7 +17,9 @@ RUN npm run build -w @portlog/schemas
 
 ARG VITE_API_URL=/api
 ENV VITE_API_URL=$VITE_API_URL
-RUN npm run build -w @portlog/frontend
+ARG BETA_REVISION
+RUN VITE_BETA_REVISION="$BETA_REVISION" npm run build -w @portlog/frontend && \
+    if [ -n "$BETA_REVISION" ]; then printf '%s\n' "$BETA_REVISION" > frontend/dist/beta-revision.txt; fi
 
 # Production stage
 FROM nginx:1.31.9-alpine
