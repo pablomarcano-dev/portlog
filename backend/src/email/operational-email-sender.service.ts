@@ -65,8 +65,7 @@ export class OperationalEmailSenderService {
   async resolve(context: OperationalSenderContext): Promise<string | undefined> {
     // Rollout is opt-in; authentication mail and unconfigured installations retain SMTP_FROM.
     if (!this.senders && !this.branchSenders) return undefined;
-    if (!context.branchId) {
-      if (this.branchSenders) return undefined;
+    if (!context.branchId && !this.branchSenders) {
       throw new BadRequestException(
         'An assigned record branch is required to select the operational sender.',
       );
@@ -82,9 +81,12 @@ export class OperationalEmailSenderService {
           branchAssignments: { select: { branchId: true } },
         },
       }),
-      this.prisma.branch.findUnique({ where: { id: context.branchId }, select: { code: true } }),
+      context.branchId
+        ? this.prisma.branch.findUnique({ where: { id: context.branchId }, select: { code: true } })
+        : null,
     ]);
     if (!user?.isActive) throw new ForbiddenException('An active personal account is required.');
+    if (!context.branchId) return undefined;
     if (
       !hasManagementAccess(user) &&
       user.branchId !== context.branchId &&

@@ -66,6 +66,10 @@ describe('branch SMTP transport selection', () => {
     await mail.send({ ...message, operationalContext: context });
     user.operationalRole = 'SUPERVISOR';
     await mail.send({ ...message, operationalContext: { ...context, branchId: 'def' } });
+    expect(createTransport).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ requireTLS: true }),
+    );
     expect(secondary).toHaveBeenCalledTimes(2);
     expect(secondary.mock.calls[0][0].from).toBe('abc@example.test');
     expect(secondary.mock.calls[1][0].from).toBe('def@example.test');
@@ -96,6 +100,9 @@ describe('branch SMTP transport selection', () => {
       ).rejects.toThrow(ForbiddenException);
     }
     user.isActive = false;
+    await expect(
+      mail.send({ ...message, operationalContext: { ...context, branchId: null } }),
+    ).rejects.toThrow(ForbiddenException);
     await expect(mail.send({ ...message, operationalContext: context })).rejects.toThrow(
       ForbiddenException,
     );
