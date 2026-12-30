@@ -71,6 +71,10 @@ const baseSchema = z
     SMTP_USER: z.string().optional(),
     SMTP_PASSWORD: z.string().optional(),
     SMTP_FROM: z.string().min(1),
+    // Cross-field checks and sender map validation run in OperationalEmailSenderService.
+    BRANCH_SMTP_USER: z.string().optional(),
+    BRANCH_SMTP_PASSWORD: z.string().optional(),
+    BRANCH_SMTP_FROM_JSON: z.string().optional(),
 
     // Local conversion of server-generated NI DOCX documents. Never a remote URL.
     SOFFICE_EXECUTABLE_PATH: z.string().min(1).optional(),

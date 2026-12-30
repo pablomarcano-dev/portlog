@@ -32,6 +32,7 @@ export interface SentEmailRecord {
 export class EmailService {
   private readonly logger = new Logger(EmailService.name);
   private readonly transporter: nodemailer.Transporter;
+  private readonly branchTransporter?: nodemailer.Transporter;
   private readonly from: string;
   private readonly isTestMode: boolean;
 
@@ -47,34 +48,35 @@ export class EmailService {
     @Optional() private readonly delivery?: EmailDeliveryService,
   ) {
     this.isTestMode = process.env['NODE_ENV'] === 'test';
-    const smtpUser = this.config.get<string>('SMTP_USER');
     this.from = this.config.get<string>('SMTP_FROM', 'portlog@localhost');
-
-    if (this.isTestMode) {
-      // JSON transport: captures mail objects in memory without opening a socket.
-      this.transporter = nodemailer.createTransport({ jsonTransport: true });
-    } else {
-      this.transporter = nodemailer.createTransport({
-        host: this.config.get<string>('SMTP_HOST', 'localhost'),
-        port: this.config.get<number>('SMTP_PORT', 1025),
-        secure: this.config.get<string>('SMTP_SECURE', 'false') === 'true',
-        ...(smtpUser
-          ? {
-              auth: {
-                user: smtpUser,
-                pass: this.config.get<string>('SMTP_PASSWORD', ''),
-              },
-            }
-          : {}),
-      });
+    this.transporter = this.createTransport('SMTP');
+    if (this.config.get<string>('BRANCH_SMTP_USER')?.trim()) {
+      this.branchTransporter = this.createTransport('BRANCH_SMTP');
     }
+  }
+
+  private createTransport(prefix: 'SMTP' | 'BRANCH_SMTP'): nodemailer.Transporter {
+    if (this.isTestMode) return nodemailer.createTransport({ jsonTransport: true });
+    const user = this.config.get<string>(`${prefix}_USER`)?.trim();
+    const secure = this.config.get<string>('SMTP_SECURE', 'false') === 'true';
+    return nodemailer.createTransport({
+      host: this.config.get<string>('SMTP_HOST', 'localhost'),
+      port: this.config.get<number>('SMTP_PORT', 1025),
+      secure,
+      requireTLS: prefix === 'BRANCH_SMTP' && !secure,
+      ...(user ? { auth: { user, pass: this.config.get<string>(`${prefix}_PASSWORD`, '') } } : {}),
+    });
   }
 
   async send(opts: SendMailOptions): Promise<void> {
     const { to, cc, bcc, subject, attachments } = opts;
-    const from = opts.operationalContext
-      ? ((await this.operationalSenders.resolve(opts.operationalContext)) ?? this.from)
-      : this.from;
+    const operationalFrom = opts.operationalContext
+      ? await this.operationalSenders.resolve(opts.operationalContext)
+      : undefined;
+    const from = operationalFrom ?? this.from;
+    // Choose once before submission. A failed delivery must never trigger a second send.
+    const transport =
+      operationalFrom && this.branchTransporter ? this.branchTransporter : this.transporter;
     // Callers may hand over either HTML or the plain text an agent typed; a
     // plain-text body sent as an HTML part loses every line break. See
     // email-body.util.ts — already-HTML bodies pass through unchanged.
@@ -89,7 +91,7 @@ export class EmailService {
     });
 
     await this.delivery?.beforeSend();
-    await this.transporter.sendMail({
+    await transport.sendMail({
       from,
       to: to.join(', '),
       cc: cc?.join(', '),

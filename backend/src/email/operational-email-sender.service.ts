@@ -4,9 +4,13 @@ import { hasManagementAccess, UserOperationalRoleSchema } from '@portlog/schemas
 import { z } from 'zod';
 import { PrismaService } from '../prisma/prisma.service.js';
 
+const branchCode = z.string().regex(/^[A-Z0-9]{2,12}$/);
+const branchMapSchema = z
+  .record(branchCode, z.string().email())
+  .refine((map) => Object.keys(map).length > 0);
 const senderMapSchema = z
   .record(
-    z.string().regex(/^[A-Z0-9]{2,12}$/),
+    branchCode,
     z
       .partialRecord(UserOperationalRoleSchema, z.string().email())
       .refine((roles) => Object.keys(roles).length > 0),
@@ -21,6 +25,7 @@ export interface OperationalSenderContext {
 
 @Injectable()
 export class OperationalEmailSenderService {
+  private readonly branchSenders?: z.infer<typeof branchMapSchema>;
   private readonly senders: z.infer<typeof senderMapSchema> | undefined;
 
   constructor(
@@ -28,6 +33,23 @@ export class OperationalEmailSenderService {
     private readonly prisma: PrismaService,
   ) {
     const raw = config.get<string>('OPERATIONAL_EMAIL_SENDERS_JSON')?.trim();
+    const branchMap = config.get<string>('BRANCH_SMTP_FROM_JSON')?.trim();
+    const branchUser = config.get<string>('BRANCH_SMTP_USER')?.trim();
+    const branchPassword = config.get<string>('BRANCH_SMTP_PASSWORD');
+    if (branchMap || branchUser || branchPassword) {
+      if (raw || !branchMap || !branchUser || !branchPassword?.trim()) {
+        throw new Error(
+          'Set BRANCH_SMTP_FROM_JSON, BRANCH_SMTP_USER and BRANCH_SMTP_PASSWORD together, without OPERATIONAL_EMAIL_SENDERS_JSON.',
+        );
+      }
+      try {
+        this.branchSenders = branchMapSchema.parse(JSON.parse(branchMap));
+      } catch {
+        throw new Error(
+          'BRANCH_SMTP_FROM_JSON must map branch codes to individual mailbox addresses.',
+        );
+      }
+    }
     if (raw) {
       try {
         this.senders = senderMapSchema.parse(JSON.parse(raw));
@@ -42,8 +64,9 @@ export class OperationalEmailSenderService {
 
   async resolve(context: OperationalSenderContext): Promise<string | undefined> {
     // Rollout is opt-in; authentication mail and unconfigured installations retain SMTP_FROM.
-    if (!this.senders) return undefined;
+    if (!this.senders && !this.branchSenders) return undefined;
     if (!context.branchId) {
+      if (this.branchSenders) return undefined;
       throw new BadRequestException(
         'An assigned record branch is required to select the operational sender.',
       );
@@ -69,9 +92,15 @@ export class OperationalEmailSenderService {
     ) {
       throw new ForbiddenException('The operational sender requires an authorized record branch.');
     }
+    // Only branch-wide routing opts into using the primary mailbox for unlisted branches.
+    // The older position-based map remains strict.
+    if (this.branchSenders) {
+      if (!branch) throw new BadRequestException('Unknown record branch.');
+      return this.branchSenders[branch.code];
+    }
     const from =
       branch?.code && user.operationalRole
-        ? this.senders[branch.code]?.[user.operationalRole]
+        ? this.senders?.[branch.code]?.[user.operationalRole]
         : undefined;
     if (!from) {
       throw new BadRequestException(
