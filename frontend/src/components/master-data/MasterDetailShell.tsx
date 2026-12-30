@@ -27,7 +27,7 @@ import { hasManagementAccess } from '@portlog/schemas';
  * - Owns the `<FormProvider>` so child fields call `useFormContext()` normally.
  * - Renders `<CommentarioField>` unless showComments is false.
  * - Owns list navigation (Prior/Next/First/Last) since it owns the list state.
- * - `Delete` button is only visible when `user.role === 'ADM'`.
+ * - Delete requires management access and a supported delete action.
  * - Calls `notifications.show` on successful save.
  *
  * ## Entity form contract
@@ -39,34 +39,32 @@ import { hasManagementAccess } from '@portlog/schemas';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import type { ReactNode } from 'react';
 import {
-  Grid,
+  Button,
   Stack,
-  Paper,
-  Box,
+  UnstyledButton,
   Text,
   ScrollArea,
   Loader,
   Center,
   Alert,
-  Divider,
-  TextInput,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useForm, FormProvider } from 'react-hook-form';
 import type { UseFormReturn, FieldValues, FieldErrors } from 'react-hook-form';
 import { zodResolver } from '../../lib/zodResolver';
 import type { ZodType } from 'zod';
-import type { UseQueryResult } from '@tanstack/react-query';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useDebouncedValue } from '@mantine/hooks';
 import { useCurrentUser } from '../../lib/auth/queries';
 import { FlashSearch } from './FlashSearch';
 import type { FlashSearchResult } from './FlashSearch';
 import { CommentarioField } from './CommentarioField';
 import { ButtonBar } from './ButtonBar';
+import { MasterDataTabs } from './MasterDataTabs';
+import { directoryRecords, type DirectoryRecord } from './directoryRecords';
+import styles from './Directory.module.css';
 
-export interface ListItem {
-  id: string;
-  label: string;
-}
+export type ListItem = DirectoryRecord;
 
 export interface MasterDetailShellProps<TForm extends FieldValues> {
   /** Unique key for this entity type — used for query keys and aria labels. */
@@ -87,9 +85,12 @@ export interface MasterDetailShellProps<TForm extends FieldValues> {
   onSave: (values: TForm) => Promise<void>;
   /** Called after delete confirmation. ADM only. */
   onDelete?: (id: string) => Promise<void>;
-  /** Optional print handler (no-op in M2; PDF generation deferred to M4). */
+  /** Override the default browser print handler if an entity has a custom document. */
   onPrint?: () => void;
-  /** Search function for the Flash Search panel. Debounced 300ms by FlashSearch. */
+  /** When a client-side filter is active, limit remote matches to the filtered records. */
+  restrictToList?: boolean;
+  listFilterControl?: ReactNode;
+  /** Search all records, including records beyond the current page. */
   searchFn: (q: string) => Promise<FlashSearchResult[]>;
   /** Whether more pages are available beyond what `listQuery.data.items` currently holds. */
   hasMore?: boolean;
@@ -117,6 +118,8 @@ export function MasterDetailShell<TForm extends FieldValues>({
   onDelete,
   onPrint,
   searchFn,
+  restrictToList = false,
+  listFilterControl,
   hasMore = false,
   isLoadingMore = false,
   onLoadMore,
@@ -126,46 +129,76 @@ export function MasterDetailShell<TForm extends FieldValues>({
   const isAdm = hasManagementAccess(currentUser);
 
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
+  const [reload, setReload] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [listFilter, setListFilter] = useState('');
   const listViewportRef = useRef<HTMLDivElement>(null);
+  const needle = listFilter.trim();
+  const [debounced] = useDebouncedValue(needle, 300);
+  const activeSearch = needle !== '' && debounced === needle;
+  const search = useQuery({
+    queryKey: [entityKey, 'directory-search', debounced],
+    queryFn: () => searchFn(debounced),
+    enabled: activeSearch,
+    retry: false,
+    staleTime: 0,
+  });
+  const searching = needle !== '' && (!activeSearch || search.isFetching);
+  const items = directoryRecords(
+    listQuery.data?.items ?? [],
+    needle,
+    activeSearch ? search.data : undefined,
+    restrictToList,
+  );
+
+  useEffect(() => {
+    listViewportRef.current?.scrollTo({ top: 0 });
+  }, [needle]);
 
   const handleListScrollPositionChange = useCallback(() => {
-    if (!onLoadMore || !hasMore || isLoadingMore) return;
+    if (needle || !onLoadMore || !hasMore || isLoadingMore) return;
     const viewport = listViewportRef.current;
     if (!viewport) return;
     const { scrollTop, scrollHeight, clientHeight } = viewport;
     if (scrollHeight - scrollTop - clientHeight < 120) {
       onLoadMore();
     }
-  }, [onLoadMore, hasMore, isLoadingMore]);
+  }, [needle, onLoadMore, hasMore, isLoadingMore]);
 
   const form = useForm<TForm>({
     resolver: zodResolver(schema),
   });
 
-  const { handleSubmit, reset, formState } = form;
+  const { handleSubmit, reset, formState, getValues } = form;
+  // Keep initial empty fields for directories without explicit defaults. A plain
+  // reset() after loading a record would reuse the last selected record.
+  const emptyRecord = useRef<TForm | undefined>(newValues);
 
-  // Load detail data whenever selectedId changes
+  // Rapid record navigation must not let a previous response replace the current form.
   useEffect(() => {
+    setLoadError(null);
     if (selectedId === null) {
-      reset(newValues);
-      setLoadError(null);
+      emptyRecord.current ??= getValues();
+      reset(emptyRecord.current);
+      setIsLoadingDetail(false);
       return;
     }
+    let current = true;
     setIsLoadingDetail(true);
-    setLoadError(null);
     loadById(selectedId)
       .then((values) => {
-        reset(values);
+        if (current) reset(values);
       })
       .catch(() => {
-        setLoadError('Failed to load record. Please try again.');
+        if (current) setLoadError('Failed to load record. Please try again.');
       })
       .finally(() => {
-        setIsLoadingDetail(false);
+        if (current) setIsLoadingDetail(false);
       });
-  }, [selectedId, loadById, reset, newValues]);
+    return () => {
+      current = false;
+    };
+  }, [selectedId, loadById, reset, getValues, reload]);
 
   const onSubmit = useCallback(
     async (values: TForm) => {
@@ -210,15 +243,9 @@ export function MasterDetailShell<TForm extends FieldValues>({
     }
   }, []);
 
-  // List navigation helpers.
-  // `filter` narrows what is on screen; navigation (Prior/Next/First/Last) follows the filtered
-  // view so the buttons always match what the user can see.
-  const allItems = listQuery.data?.items ?? [];
-  const needle = listFilter.trim().toLowerCase();
-  const items =
-    needle === '' ? allItems : allItems.filter((i) => i.label.toLowerCase().includes(needle));
-
   const currentIndex = selectedId !== null ? items.findIndex((i) => i.id === selectedId) : -1;
+  const selected =
+    items[currentIndex] ?? listQuery.data?.items.find((item) => item.id === selectedId);
 
   function handleFirst() {
     const first = items[0];
@@ -238,7 +265,7 @@ export function MasterDetailShell<TForm extends FieldValues>({
   }
 
   function handleNext() {
-    if (currentIndex >= 0 && currentIndex < items.length - 1) {
+    if (currentIndex < items.length - 1) {
       const next = items[currentIndex + 1];
       if (next) onSelect(next.id);
     }
@@ -246,177 +273,152 @@ export function MasterDetailShell<TForm extends FieldValues>({
 
   function handleNew() {
     onSelect(null);
-    reset(newValues);
+    reset(emptyRecord.current);
   }
 
   function handleCancel() {
-    if (selectedId !== null) {
-      // Re-load the last persisted values
-      setIsLoadingDetail(true);
-      loadById(selectedId)
-        .then((values) => {
-          reset(values);
-        })
-        .catch(() => {
-          setLoadError('Failed to reload record.');
-        })
-        .finally(() => {
-          setIsLoadingDetail(false);
-        });
-    } else {
-      reset(newValues);
-    }
+    if (selectedId !== null) setReload((n) => n + 1);
+    else reset(emptyRecord.current);
   }
 
-  const canNavigate = items.length > 1;
-
   return (
-    <form
-      onSubmit={(e) => void handleSubmit(onSubmit, onInvalid)(e)}
-      noValidate
-      style={{ height: '100%' }}
-    >
+    <div className={styles.directoryForm}>
+      <MasterDataTabs
+        onNew={handleNew}
+        onPrint={onPrint}
+        canPrint={!!selectedId && !isLoadingDetail && !loadError}
+        isSubmitting={formState.isSubmitting}
+      />
       <FormProvider {...form}>
-        <Grid
-          className="directory"
-          h="100%"
-          gutter={0}
-          styles={{ inner: { height: '100%', minHeight: 0 } }}
-        >
-          {/* Left rail — record list + Flash Search */}
-          <Grid.Col
-            span={3}
-            style={{
-              borderRight: '1px solid var(--mantine-color-gray-3)',
-              display: 'flex',
-              flexDirection: 'column',
-              height: '100%',
-              minHeight: 0,
-            }}
-          >
-            <Stack gap="xs" p="sm" style={{ flexShrink: 0 }}>
-              <Text size="xs" fw={600} tt="uppercase" c="dimmed">
-                Search all records
-              </Text>
-              <FlashSearch
-                searchFn={searchFn}
-                onSelect={onSelect}
-                selectedId={selectedId}
-                placeholder={`Search ${entityKey}...`}
-              />
-              {/* Narrows the loaded list. Flash Search above still queries the server for
-                  records that have not been paged in yet. */}
-              <TextInput
-                size="xs"
-                placeholder="Filter loaded records…"
-                value={listFilter}
-                onChange={(e) => setListFilter(e.currentTarget.value)}
-                aria-label={`Filter ${entityKey} list`}
-              />
+        <div className={styles.split}>
+          <aside className={styles.sidebar}>
+            <Stack h="100%" gap={0}>
+              <div className={styles.search}>
+                <div className={styles.searchLabel}>
+                  <span>Search all records</span>
+                  <span aria-live="polite">
+                    {items.length}
+                    {hasMore && !needle ? '+' : ''}
+                  </span>
+                </div>
+                <FlashSearch
+                  value={listFilter}
+                  onChange={setListFilter}
+                  loading={searching}
+                  placeholder={`Search ${entityKey.replaceAll('-', ' ')}...`}
+                  onEnter={() => {
+                    const first = items[0];
+                    if (first && !formState.isSubmitting) onSelect(first.id);
+                  }}
+                />
+                {listFilterControl}
+              </div>
+              <ScrollArea
+                flex={1}
+                viewportRef={listViewportRef}
+                onScrollPositionChange={handleListScrollPositionChange}
+              >
+                {listQuery.isPending && !needle && (
+                  <Center py="md">
+                    <Loader size="sm" />
+                  </Center>
+                )}
+                {listQuery.isError && !needle && (
+                  <Text size="sm" c="red" p="xs">
+                    Failed to load list.
+                  </Text>
+                )}
+                {activeSearch && search.isError && (
+                  <Text size="sm" c="red" p="xs">
+                    Search unavailable. Showing loaded matches.
+                  </Text>
+                )}
+                {!listQuery.isPending && !listQuery.isError && !searching && items.length === 0 && (
+                  <Text size="sm" c="dimmed" p="xs">
+                    {needle ? 'No matching records.' : 'No records found.'}
+                  </Text>
+                )}
+                {items.map((item) => (
+                  <UnstyledButton
+                    key={item.id}
+                    type="button"
+                    disabled={formState.isSubmitting}
+                    className={styles.record}
+                    aria-current={item.id === selectedId ? 'true' : undefined}
+                    onClick={() => onSelect(item.id)}
+                  >
+                    <span>{item.label}</span>
+                    {item.description && <small>{item.description}</small>}
+                  </UnstyledButton>
+                ))}
+                {isLoadingMore && (
+                  <Center py="sm">
+                    <Loader size="xs" />
+                  </Center>
+                )}
+              </ScrollArea>
             </Stack>
+          </aside>
+          <form
+            onSubmit={(e) => void handleSubmit(onSubmit, onInvalid)(e)}
+            noValidate
+            className={styles.details}
+          >
+            <ButtonBar
+              isAdm={isAdm}
+              isSubmitting={formState.isSubmitting}
+              isDirty={formState.isDirty}
+              currentIndex={currentIndex}
+              count={items.length}
+              loading={isLoadingDetail || !!loadError}
+              title={
+                selectedId
+                  ? (selected?.label ?? String(form.getValues().name || 'Record details'))
+                  : entityKey === 'clients'
+                    ? 'New client'
+                    : 'New record'
+              }
+              onPrior={handlePrior}
+              onNext={handleNext}
+              onFirst={handleFirst}
+              onLast={handleLast}
+              onDelete={onDelete}
+              onCancel={handleCancel}
+              selectedId={selectedId}
+            />
 
-            <Divider />
-
-            <ScrollArea
-              flex={1}
-              p="sm"
-              viewportRef={listViewportRef}
-              onScrollPositionChange={handleListScrollPositionChange}
-            >
-              {listQuery.isPending && (
+            {/* Form body */}
+            <ScrollArea flex={1} p="md" className={styles.detailScroll}>
+              {isLoadingDetail && (
                 <Center py="xl">
                   <Loader size="sm" />
                 </Center>
               )}
-              {listQuery.isError && (
-                <Text size="sm" c="red">
-                  Failed to load list.
-                </Text>
-              )}
-              {!listQuery.isPending && items.length === 0 && (
-                <Text size="sm" c="dimmed">
-                  {needle === '' ? 'No records found.' : `No records match "${listFilter.trim()}".`}
-                </Text>
-              )}
-              <Stack gap={0}>
-                {items.map((item) => (
-                  <Box
-                    key={item.id}
-                    px="sm"
-                    py="xs"
-                    style={{
-                      cursor: 'pointer',
-                      borderRadius: 4,
-                      backgroundColor:
-                        item.id === selectedId ? 'var(--mantine-color-blue-1)' : undefined,
-                    }}
-                    onClick={() => onSelect(item.id)}
+              {loadError !== null && (
+                <Alert color="red" mb="md">
+                  {loadError}{' '}
+                  <Button
+                    type="button"
+                    variant="subtle"
+                    size="compact-xs"
+                    onClick={() => setReload((n) => n + 1)}
                   >
-                    <Text size="sm" fw={item.id === selectedId ? 600 : 400}>
-                      {item.label}
-                    </Text>
-                  </Box>
-                ))}
-              </Stack>
-              {isLoadingMore && (
-                <Center py="sm">
-                  <Loader size="xs" />
-                </Center>
+                    Retry
+                  </Button>
+                </Alert>
+              )}
+              {!isLoadingDetail && !loadError && (
+                <Stack gap="md">
+                  {/* Entity-specific fields slot */}
+                  {children(form)}
+                  {/* Optional legacy comments field */}
+                  {showComments && <CommentarioField />}
+                </Stack>
               )}
             </ScrollArea>
-          </Grid.Col>
-
-          {/* Right panel — detail form */}
-          <Grid.Col span={9} style={{ height: '100%', minHeight: 0 }}>
-            <Stack h="100%" gap={0}>
-              {/* Button bar */}
-              <Paper
-                px="md"
-                py="xs"
-                style={{ borderBottom: '1px solid var(--mantine-color-gray-3)' }}
-              >
-                <ButtonBar
-                  isAdm={isAdm}
-                  isSubmitting={formState.isSubmitting}
-                  isDirty={formState.isDirty}
-                  canNavigate={canNavigate}
-                  onPrint={onPrint}
-                  onPrior={handlePrior}
-                  onNext={handleNext}
-                  onFirst={handleFirst}
-                  onLast={handleLast}
-                  onNew={handleNew}
-                  onDelete={onDelete}
-                  onCancel={handleCancel}
-                  selectedId={selectedId}
-                />
-              </Paper>
-
-              {/* Form body */}
-              <ScrollArea flex={1} p="md">
-                {isLoadingDetail && (
-                  <Center py="xl">
-                    <Loader size="sm" />
-                  </Center>
-                )}
-                {loadError !== null && (
-                  <Alert color="red" mb="md">
-                    {loadError}
-                  </Alert>
-                )}
-                {!isLoadingDetail && (
-                  <Stack gap="md">
-                    {/* Entity-specific fields slot */}
-                    {children(form)}
-                    {/* Optional legacy comments field */}
-                    {showComments && <CommentarioField />}
-                  </Stack>
-                )}
-              </ScrollArea>
-            </Stack>
-          </Grid.Col>
-        </Grid>
+          </form>
+        </div>
       </FormProvider>
-    </form>
+    </div>
   );
 }

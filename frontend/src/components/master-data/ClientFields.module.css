@@ -1,0 +1,85 @@
+.client {
+  container-type: inline-size;
+}
+.two,
+.three {
+  display: grid;
+  gap: 12px;
+  align-items: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.operational,
+.administrative {
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid var(--ni-border);
+  border-radius: 10px;
+  background: var(--ni-background);
+}
+.operational {
+  --ni-background: #f7fbff;
+  --ni-border: #c7ddfa;
+  --ni-accent: var(--ocean);
+  --ni-label: #e6f0ff;
+}
+.administrative {
+  --ni-background: #fffdf6;
+  --ni-border: #f5dfa3;
+  --ni-accent: #92400e;
+  --ni-label: #fef3c7;
+}
+.operational > legend,
+.administrative > legend {
+  float: left;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--ni-accent);
+  font-size: 14px;
+  font-weight: 700;
+}
+:is(.operational, .administrative) > legend > span {
+  border-radius: 6px;
+  border: 1px solid var(--ni-border);
+  font-size: 11px;
+  font-family: var(--mantine-font-family-monospace);
+  padding: 2px 8px;
+  background: var(--ni-label);
+}
+:is(.operational, .administrative) > :not(legend) {
+  clear: both;
+  padding-top: 10px;
+}
+:is(.operational, .administrative) :global(.mantine-InputWrapper-label) {
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 600;
+}
+@container (min-width: 661px) {
+  :is(.operational, .administrative) .three :global(.mantine-InputWrapper-label) {
+    min-height: 2.6em;
+    display: flex;
+    align-items: end;
+  }
+}
+@container (max-width: 660px) {
+  .three,
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media print {
+  .client {
+    container-type: normal;
+  }
+  .operational,
+  .administrative {
+    break-inside: avoid;
+  }
+}

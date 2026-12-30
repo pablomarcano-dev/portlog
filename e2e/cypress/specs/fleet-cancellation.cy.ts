@@ -9,8 +9,8 @@ describe('Fleet Manager cancellation', () => {
       const url = `${Cypress.env('API_URL') as string}/nominations/${nominationId}`;
       cy.loginAsOPS();
       cy.visit(`/nominations/${nominationId}`);
-      cy.contains('h3', 'MV E2E Nomination').should('be.visible');
-      cy.contains('button', /^Cancel$/).should('not.exist');
+      cy.contains('h1', 'MV E2E Nomination').should('be.visible');
+      cy.contains('button', /^Cancel Nomination$/).should('not.exist');
       cy.then(() =>
         cy.request({
           method: 'POST',
@@ -25,14 +25,14 @@ describe('Fleet Manager cancellation', () => {
 
       cy.login('fleet@portlog.local', 'portlog_admin_dev');
       cy.visit(`/nominations/${nominationId}`);
-      cy.contains('button', /^Cancel$/).click();
+      cy.contains('button', /^Cancel Nomination$/).click();
       cy.contains('button', 'Confirm Cancellation').click();
       cy.contains('A reason is required when cancelling.').should('be.visible');
       cy.get('textarea[placeholder="Provide a reason..."]').type('Synthetic duplicate voyage');
       cy.intercept('POST', `**/nominations/${nominationId}/transition`).as('cancel');
       cy.contains('button', 'Confirm Cancellation').click();
       cy.wait('@cancel').its('response.statusCode').should('equal', 201);
-      cy.contains('button', /^Cancel$/).should('not.exist');
+      cy.contains('button', /^Cancel Nomination$/).should('not.exist');
       cy.then(() =>
         cy.request({
           url,

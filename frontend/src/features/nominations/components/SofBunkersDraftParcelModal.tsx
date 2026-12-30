@@ -1,15 +1,7 @@
+import { SofDialog, SofDataTable } from './SofDialog';
+import styles from './SofDialog.module.css';
 import { useEffect } from 'react';
-import {
-  Modal,
-  Stack,
-  Table,
-  TextInput,
-  Button,
-  Group,
-  Box,
-  Text,
-  ActionIcon,
-} from '@mantine/core';
+import { Stack, Table, TextInput, Button, Group, Box, Text, ActionIcon } from '@mantine/core';
 import { useForm } from 'react-hook-form';
 import { SofBunkersDataSchema, SofDraftDataSchema, SofParcelsDataSchema } from '@portlog/schemas';
 import type { SofTimesheetResponse } from '@portlog/schemas';
@@ -211,12 +203,12 @@ function SectionHeader({
   rightSlot?: React.ReactNode;
 }) {
   return (
-    <Box bg="blue.6" px="xs" py={4} style={{ borderRadius: 4 }}>
+    <Box className={styles.toolbar}>
       <Group justify="space-between">
-        <Text c="white" fw={600} size="sm">
+        <Text fw={600} size="sm">
           {title}
         </Text>
-        <Button size="xs" variant="white" color="blue" onClick={onClear} px={6} py={2}>
+        <Button size="xs" variant="light" color="blue" onClick={onClear} px={6} py={2}>
           Clear
         </Button>
       </Group>
@@ -324,20 +316,18 @@ export function SofBunkersDraftParcelModal({
   }
 
   return (
-    <Modal
+    <SofDialog
       opened={opened}
       onClose={onClose}
       title="Bunkers / Draft / Parcel"
       closeOnClickOutside={false}
-      size="70vw"
-      styles={{ content: { resize: 'both', overflow: 'auto', width: '100%', minWidth: 400 } }}
     >
       <form onSubmit={handleSubmit(onSubmit)}>
         <Stack gap="md">
           {/* Bunkers */}
-          <Stack gap={6}>
+          <Stack gap={0} className={styles.sheet}>
             <SectionHeader title="Bunkers" onClear={clearBunkers} />
-            <Table withTableBorder withColumnBorders style={{ tableLayout: 'fixed' }}>
+            <SofDataTable>
               <Table.Thead>
                 <Table.Tr>
                   <ResizableTh
@@ -401,13 +391,13 @@ export function SofBunkersDraftParcelModal({
                   </Table.Tr>
                 ))}
               </Table.Tbody>
-            </Table>
+            </SofDataTable>
           </Stack>
 
           {/* Draft */}
-          <Stack gap={6}>
+          <Stack gap={0} className={styles.sheet}>
             <SectionHeader title="Draft" onClear={clearDraft} />
-            <Table withTableBorder withColumnBorders style={{ tableLayout: 'fixed' }}>
+            <SofDataTable>
               <Table.Thead>
                 <Table.Tr>
                   <ResizableTh
@@ -455,20 +445,20 @@ export function SofBunkersDraftParcelModal({
                   </Table.Tr>
                 ))}
               </Table.Tbody>
-            </Table>
+            </SofDataTable>
           </Stack>
 
           {/* Parcels */}
-          <Stack gap={6}>
-            <Box bg="blue.6" px="xs" py={4} style={{ borderRadius: 4 }}>
+          <Stack gap={0} className={styles.sheet}>
+            <Box className={styles.toolbar}>
               <Group justify="space-between">
-                <Text c="white" fw={600} size="sm">
+                <Text fw={600} size="sm">
                   Parcels
                 </Text>
                 <Group gap={6}>
                   <ActionIcon
                     size="xs"
-                    variant="white"
+                    variant="light"
                     color="blue"
                     onClick={addParcelColumn}
                     title="Add cargo column"
@@ -477,7 +467,7 @@ export function SofBunkersDraftParcelModal({
                   </ActionIcon>
                   <Button
                     size="xs"
-                    variant="white"
+                    variant="light"
                     color="blue"
                     onClick={clearParcels}
                     px={6}
@@ -489,7 +479,7 @@ export function SofBunkersDraftParcelModal({
               </Group>
             </Box>
 
-            <Table withTableBorder withColumnBorders style={{ tableLayout: 'fixed' }}>
+            <SofDataTable>
               <Table.Thead>
                 <Table.Tr>
                   <ResizableTh
@@ -561,20 +551,20 @@ export function SofBunkersDraftParcelModal({
                   </Table.Tr>
                 ))}
               </Table.Tbody>
-            </Table>
+            </SofDataTable>
           </Stack>
 
           {/* Footer */}
-          <Group justify="flex-end" mt="sm">
+          <Group className={styles.footer} justify="flex-end">
             <Button variant="default" onClick={onClose} disabled={isSaving}>
               Close
             </Button>
-            <Button variant="default" type="submit" loading={isSaving}>
+            <Button type="submit" loading={isSaving}>
               Save
             </Button>
           </Group>
         </Stack>
       </form>
-    </Modal>
+    </SofDialog>
   );
 }

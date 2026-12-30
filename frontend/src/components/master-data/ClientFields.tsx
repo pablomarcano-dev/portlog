@@ -21,6 +21,7 @@ import {
   type ClientRecord,
 } from '@portlog/schemas';
 import { EmailChipsInput } from './EmailChipsInput';
+import styles from './ClientFields.module.css';
 import { PhoneFields, AddressFields } from './CommunicationFields';
 import { allContactsOptions, allEmailGroupsOptions } from './directoryOptions';
 export const EMPTY_CLIENT: ClientCreateInput = ClientCreateSchema.parse({ name: 'New client' });
@@ -84,8 +85,8 @@ export function ClientFields({ form }: { form: UseFormReturn<ClientCreateInput> 
     formState: { errors },
   } = form;
   return (
-    <Stack gap="md">
-      <Group grow align="flex-start">
+    <Stack gap="md" className={styles.client}>
+      <div className={styles.three}>
         <TextInput
           label="Client name"
           required
@@ -121,10 +122,111 @@ export function ClientFields({ form }: { form: UseFormReturn<ClientCreateInput> 
             />
           )}
         />
-      </Group>
+      </div>
       <Text size="xs" c="dimmed">
         Entity type describes the company. This client can be selected for any nomination role.
       </Text>
+      <fieldset className={styles.operational}>
+        <legend>
+          Instrucciones Operativas · NI Operativo <span>SNCA-RG-AGN-001</span>
+        </legend>
+        <div className={styles.two}>
+          <Textarea
+            label="CUSTOMER REQUIREMENTS"
+            autosize
+            minRows={4}
+            {...register('instructions')}
+            error={errors.instructions?.message}
+          />
+          <Textarea
+            label="SPECIAL REQUIREMENTS"
+            autosize
+            minRows={4}
+            {...register('operationalSpecialRequirements')}
+            error={errors.operationalSpecialRequirements?.message}
+          />
+        </div>
+        <div className={styles.three}>
+          <Textarea
+            label="PORT COSTS TO BE BILLED"
+            autosize
+            minRows={2}
+            {...register('operationalPortCostsBilling')}
+            error={errors.operationalPortCostsBilling?.message}
+          />
+          <Textarea
+            label="COMMERCIAL OPERATOR COST TO BE BILLED"
+            autosize
+            minRows={2}
+            {...register('operationalCommercialOperatorBilling')}
+            error={errors.operationalCommercialOperatorBilling?.message}
+          />
+          <Textarea
+            label="TECHNICAL MANAGEMENT COST TO BE BILLED"
+            autosize
+            minRows={2}
+            {...register('operationalTechnicalManagementBilling')}
+            error={errors.operationalTechnicalManagementBilling?.message}
+          />
+        </div>
+      </fieldset>
+      <fieldset className={styles.administrative}>
+        <legend>
+          Instrucciones Administrativas · NI Administrativo <span>SNCA-RG-AGN-002</span>
+        </legend>
+        <div className={styles.three}>
+          <Textarea
+            label="PORT COST"
+            autosize
+            minRows={3}
+            maxRows={12}
+            {...register('administrativePortCostInstructions')}
+            error={errors.administrativePortCostInstructions?.message}
+          />
+          <Textarea
+            label="OWNER EXPENSES"
+            autosize
+            minRows={3}
+            maxRows={12}
+            {...register('administrativeOwnerExpensesInstructions')}
+            error={errors.administrativeOwnerExpensesInstructions?.message}
+          />
+          <Textarea
+            label="TECHNICAL MANAGEMENT"
+            autosize
+            minRows={3}
+            maxRows={12}
+            {...register('administrativeTechnicalManagementInstructions')}
+            error={errors.administrativeTechnicalManagementInstructions?.message}
+          />
+        </div>
+        <div className={styles.three}>
+          <Textarea
+            label="PORT COSTS TO BE BILLED"
+            autosize
+            minRows={2}
+            {...register('administrativePortCostsBilling')}
+            error={errors.administrativePortCostsBilling?.message}
+          />
+          <Textarea
+            label="OWNER EXPENSES TO BE BILLED"
+            autosize
+            minRows={2}
+            {...register('administrativeOwnerExpensesBilling')}
+            error={errors.administrativeOwnerExpensesBilling?.message}
+          />
+          <Textarea
+            label="TECHNICAL MANAGEMENT COST TO BE BILLED"
+            autosize
+            minRows={2}
+            {...register('administrativeTechnicalManagementBilling')}
+            error={errors.administrativeTechnicalManagementBilling?.message}
+          />
+        </div>
+        <Text size="xs" c="dimmed">
+          Voyage-specific billing recipients take precedence over these client defaults.
+        </Text>
+      </fieldset>
       <Controller
         control={control}
         name="emails"
@@ -247,109 +349,6 @@ export function ClientFields({ form }: { form: UseFormReturn<ClientCreateInput> 
             </Stack>
           )}
         />
-      </Fieldset>
-      <Fieldset legend="Instrucciones Operativas — NI Operativo (SNCA-RG-AGN-001)">
-        <Stack gap="sm">
-          <Textarea
-            label="CUSTOMER REQUIREMENTS"
-            autosize
-            minRows={5}
-            {...register('instructions')}
-            error={errors.instructions?.message}
-          />
-          <Textarea
-            label="SPECIAL REQUIREMENTS"
-            autosize
-            minRows={3}
-            {...register('operationalSpecialRequirements')}
-            error={errors.operationalSpecialRequirements?.message}
-          />
-          <Fieldset legend="ADMINISTRATION AND INVOICING DEPARTMENT INFORMATION">
-            <Stack gap="sm">
-              <Textarea
-                label="PORT COSTS TO BE BILLED"
-                autosize
-                minRows={3}
-                {...register('operationalPortCostsBilling')}
-                error={errors.operationalPortCostsBilling?.message}
-              />
-              <Textarea
-                label="COMMERCIAL OPERATOR COST TO BE BILLED"
-                autosize
-                minRows={3}
-                {...register('operationalCommercialOperatorBilling')}
-                error={errors.operationalCommercialOperatorBilling?.message}
-              />
-              <Textarea
-                label="TECHNICAL MANAGEMENT COST TO BE BILLED"
-                autosize
-                minRows={3}
-                {...register('operationalTechnicalManagementBilling')}
-                error={errors.operationalTechnicalManagementBilling?.message}
-              />
-            </Stack>
-          </Fieldset>
-        </Stack>
-      </Fieldset>
-      <Fieldset legend="Instrucciones Administrativas — NI Administrativo (SNCA-RG-AGN-002)">
-        <Stack gap="sm">
-          <Fieldset legend="SPECIAL REQUIREMENTS">
-            <Stack gap="sm">
-              <Textarea
-                label="PORT COST"
-                autosize
-                minRows={3}
-                maxRows={12}
-                {...register('administrativePortCostInstructions')}
-                error={errors.administrativePortCostInstructions?.message}
-              />
-              <Textarea
-                label="OWNER EXPENSES"
-                autosize
-                minRows={3}
-                maxRows={12}
-                {...register('administrativeOwnerExpensesInstructions')}
-                error={errors.administrativeOwnerExpensesInstructions?.message}
-              />
-              <Textarea
-                label="TECHNICAL MANAGEMENT"
-                autosize
-                minRows={3}
-                maxRows={12}
-                {...register('administrativeTechnicalManagementInstructions')}
-                error={errors.administrativeTechnicalManagementInstructions?.message}
-              />
-            </Stack>
-          </Fieldset>
-          <Fieldset legend="ADMINISTRATION AND INVOICING DEPARTMENT INFORMATION">
-            <Stack gap="sm">
-              <Text size="xs" c="dimmed">
-                Voyage-specific billing recipients take precedence over these client defaults.
-              </Text>
-              <Textarea
-                label="PORT COSTS TO BE BILLED"
-                autosize
-                minRows={3}
-                {...register('administrativePortCostsBilling')}
-                error={errors.administrativePortCostsBilling?.message}
-              />
-              <Textarea
-                label="OWNER EXPENSES TO BE BILLED"
-                autosize
-                minRows={3}
-                {...register('administrativeOwnerExpensesBilling')}
-                error={errors.administrativeOwnerExpensesBilling?.message}
-              />
-              <Textarea
-                label="TECHNICAL MANAGEMENT COST TO BE BILLED"
-                autosize
-                minRows={3}
-                {...register('administrativeTechnicalManagementBilling')}
-                error={errors.administrativeTechnicalManagementBilling?.message}
-              />
-            </Stack>
-          </Fieldset>
-        </Stack>
       </Fieldset>
       <Fieldset legend="Client tariff">
         <Controller

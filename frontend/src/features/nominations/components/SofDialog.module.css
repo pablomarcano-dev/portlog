@@ -1,0 +1,338 @@
+.dialog:global(.mantine-Modal-content) {
+  --sof-space: clamp(12px, 2vw, 20px);
+  width: 1020px;
+  min-width: min(340px, 100%);
+  flex: 0 1 auto;
+  resize: both;
+  overflow: auto;
+  scroll-padding-block: 80px;
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+.dialog .header {
+  border-bottom: 1px solid var(--line);
+  padding: 15px var(--sof-space);
+}
+
+.header .title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  font-weight: 800;
+  font-size: 17px;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.header :global(.mantine-Modal-close) {
+  border: 1px solid #c7d3e0;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+.reference {
+  font:
+    700 12.5px/1.4 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  color: var(--ocean);
+  background: #eaf2fd;
+  border: 1px solid #bfd6f8;
+  border-radius: 7px;
+  padding: 3px 10px;
+  overflow-wrap: anywhere;
+  letter-spacing: normal;
+}
+
+.dialog .body {
+  padding: 16px var(--sof-space) 0;
+  container: sof / inline-size;
+}
+
+.panel,
+.sheet {
+  background: white;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 2px 4px #18334e05;
+}
+
+.panel {
+  padding: 14px min(16px, var(--sof-space));
+}
+
+.heading {
+  font-size: 16px;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  font-weight: 650;
+  color: var(--ink);
+  margin: 0;
+}
+
+.sheet {
+  overflow: hidden;
+}
+
+.sheet .toolbar {
+  padding: 10px 14px;
+  font-weight: 650;
+  color: white;
+  background: #0e263d;
+}
+
+.panel :global(.mantine-InputWrapper-label),
+.panel :global(.mantine-SimpleGrid-root .mantine-Text-root) {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.panel :global(.mantine-Input-input) {
+  font-size: 13px;
+}
+
+.panel input[type='date'],
+.panel input[inputmode='numeric'],
+.timesheet td:nth-child(-n + 2) :global(.mantine-Input-input) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.timesheet td:nth-child(2) input,
+.timesheet td:nth-child(3) input {
+  font-weight: 600;
+}
+
+.sheetTitle {
+  font-weight: 700;
+  font-size: 13px;
+  margin: 0;
+}
+
+.count {
+  color: #4adbc5;
+  background: #4adbc524;
+  font-size: 11px;
+  font-weight: 500;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.toolbar .add:not(:disabled) {
+  background: #4adbc5;
+  color: #0e263d;
+  font-weight: 700;
+}
+
+.toolbar .add:hover:not(:disabled) {
+  background: #78ead6;
+}
+
+.toolbar .clear {
+  background: #ef44442e;
+  color: #fecaca;
+  border: 1px solid #ef444466;
+}
+
+.toolbar .clear:hover:not(:disabled) {
+  background: #ef444451;
+}
+
+.toolbar .clear:disabled {
+  opacity: 0.6;
+}
+
+.toolbar [data-variant='light']:not(:disabled) {
+  background: #4adbc524;
+  color: #79e9d8;
+}
+
+.toolbar [data-variant='light']:hover:not(:disabled) {
+  background: #4adbc545;
+}
+
+.toolbar [data-variant='subtle']:not(:disabled) {
+  color: #fecaca;
+}
+
+.toolbar :global(.mantine-ActionIcon-root) {
+  min-width: 28px;
+  min-height: 28px;
+  font-size: 18px;
+}
+
+.scroller {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.sheet table {
+  font-variant-numeric: tabular-nums;
+  border-inline: 0;
+  border-bottom: 0;
+}
+
+.sheet td,
+.sheet th {
+  padding: 8px;
+}
+
+.sheet tbody tr:focus-within {
+  background: #f3f8fe;
+}
+
+.body .footer {
+  position: sticky;
+  z-index: 5;
+  bottom: 0;
+  padding: 13px var(--sof-space);
+  margin-inline: calc(-1 * var(--sof-space));
+  background: white;
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -4px 18px #0f26400b;
+}
+
+.footer .final:not(:disabled) {
+  background: #eaf2fd;
+  border-color: #bfd6f8;
+  color: var(--ocean);
+}
+
+.footer .final:hover:not(:disabled) {
+  background: #dceafb;
+}
+
+@container sof (min-width: 581px) {
+  .footer .final {
+    margin-inline-end: auto;
+  }
+
+  .footer button {
+    font-size: 12px;
+    padding-inline: 12px;
+    height: 32px;
+  }
+}
+
+.sectionLinks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 12px;
+}
+
+.link {
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 9px;
+}
+
+.link:hover {
+  background: #f7faff;
+  border-color: #bfd3e9;
+}
+
+.link .open {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--ocean);
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.link .open:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+@container sof (max-width: 740px) {
+  .panel :global(.mantine-SimpleGrid-root) {
+    grid-template-columns: 1fr;
+  }
+
+  .panel :global(.mantine-Grid-col) {
+    max-width: 100%;
+    flex-basis: 100%;
+  }
+
+  .timesheet table,
+  .timesheet tbody {
+    display: block;
+  }
+
+  .timesheet thead {
+    display: none;
+  }
+
+  .timesheet tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: end;
+    padding: 12px;
+    border-top: 1px solid var(--line);
+  }
+
+  .timesheet td {
+    min-width: 0;
+    width: auto !important;
+    border: none;
+    padding: 0;
+  }
+
+  .timesheet td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 12px;
+    font-weight: 550;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .timesheet td:nth-child(3),
+  .timesheet td:nth-child(4),
+  .timesheet td[colspan] {
+    grid-column: 1 / -1;
+  }
+
+  .timesheet td:nth-child(5) {
+    grid-area: 1 / 3;
+  }
+
+  .timesheet :global(.mantine-Input-input) {
+    min-height: 36px;
+  }
+
+  .timesheet :global(.mantine-ActionIcon-root) {
+    min-height: 36px;
+  }
+}
+
+@container sof (max-width: 580px) {
+  .body .footer {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .footer button {
+    padding-inline: 5px;
+    font-size: 13px;
+  }
+}
+
+@media (max-height: 500px) {
+  .dialog .header,
+  .body .footer {
+    position: static;
+  }
+}

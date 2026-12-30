@@ -428,14 +428,6 @@ h2.mantine-Title {
   .branch .mantine-Select-root {
     max-width: 32vw;
   }
-  .actions-open {
-    position: fixed;
-    right: 0;
-    top: 64px;
-    bottom: 0;
-    z-index: 40;
-    box-shadow: -10px 0 24px #0f264020;
-  }
   .request-form .mantine-Stepper-stepBody {
     display: none;
   }

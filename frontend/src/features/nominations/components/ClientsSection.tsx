@@ -209,8 +209,19 @@ export function ClientsSection({ nominationId }: ClientsSectionProps) {
   return (
     <Box>
       <Group justify="space-between" mb="xs">
-        <Title order={5}>Client List</Title>
-        {isLoading && <Loader size="xs" />}
+        <Group gap="xs">
+          <Title order={5}>Client List &amp; Message Routing</Title>
+          {isLoading && <Loader size="xs" />}
+        </Group>
+        <Button
+          variant="light"
+          size="xs"
+          loading={addClient.isPending}
+          disabled={isLoading}
+          onClick={handleAddRow}
+        >
+          + Add row
+        </Button>
       </Group>
 
       <Text size="xs" c="dimmed" mb="xs">
@@ -226,56 +237,57 @@ export function ClientsSection({ nominationId }: ClientsSectionProps) {
       )}
 
       {clients != null && clients.length > 0 && (
-        <Table striped withTableBorder withColumnBorders mb="xs" style={{ tableLayout: 'fixed' }}>
-          <Table.Thead>
-            <Table.Tr>
-              <ResizableTh width={colWidths.type} onResize={(e) => startResize('type', e)}>
-                Type
-              </ResizableTh>
-              <ResizableTh width={colWidths.name} onResize={(e) => startResize('name', e)}>
-                Name
-              </ResizableTh>
-              <ResizableTh
-                width={colWidths.voyageRef}
-                onResize={(e) => startResize('voyageRef', e)}
-              >
-                Voy.
-              </ResizableTh>
-              <ResizableTh width={colWidths.refNo} onResize={(e) => startResize('refNo', e)}>
-                Ref. No.
-              </ResizableTh>
-              <ResizableTh
-                width={colWidths.messageOrder}
-                onResize={(e) => startResize('messageOrder', e)}
-              >
-                Message
-              </ResizableTh>
-              <ResizableTh width={colWidths.actions} onResize={(e) => startResize('actions', e)} />
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {clients.map((client) => {
-              const clientId = client.id ?? '';
-              return (
-                <ClientRow
-                  key={clientId}
-                  client={client}
-                  nominationId={nominationId}
-                  isUpdating={updatingId.current === clientId}
-                  isRemoving={removingId.current === clientId}
-                  colWidths={colWidths}
-                  onUpdate={handleUpdate}
-                  onRemove={handleRemove}
+        <Box style={{ overflowX: 'auto' }}>
+          <Table striped withTableBorder withColumnBorders mb="xs" style={{ tableLayout: 'fixed' }}>
+            <Table.Thead>
+              <Table.Tr>
+                <ResizableTh width={colWidths.type} onResize={(e) => startResize('type', e)}>
+                  Type
+                </ResizableTh>
+                <ResizableTh width={colWidths.name} onResize={(e) => startResize('name', e)}>
+                  Name
+                </ResizableTh>
+                <ResizableTh
+                  width={colWidths.voyageRef}
+                  onResize={(e) => startResize('voyageRef', e)}
+                >
+                  Voy.
+                </ResizableTh>
+                <ResizableTh width={colWidths.refNo} onResize={(e) => startResize('refNo', e)}>
+                  Ref. No.
+                </ResizableTh>
+                <ResizableTh
+                  width={colWidths.messageOrder}
+                  onResize={(e) => startResize('messageOrder', e)}
+                >
+                  Message
+                </ResizableTh>
+                <ResizableTh
+                  width={colWidths.actions}
+                  onResize={(e) => startResize('actions', e)}
                 />
-              );
-            })}
-          </Table.Tbody>
-        </Table>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {clients.map((client) => {
+                const clientId = client.id ?? '';
+                return (
+                  <ClientRow
+                    key={clientId}
+                    client={client}
+                    nominationId={nominationId}
+                    isUpdating={updatingId.current === clientId}
+                    isRemoving={removingId.current === clientId}
+                    colWidths={colWidths}
+                    onUpdate={handleUpdate}
+                    onRemove={handleRemove}
+                  />
+                );
+              })}
+            </Table.Tbody>
+          </Table>
+        </Box>
       )}
-
-      <Button variant="outline" size="xs" loading={addClient.isPending} onClick={handleAddRow}>
-        + Add row
-      </Button>
     </Box>
   );
 }

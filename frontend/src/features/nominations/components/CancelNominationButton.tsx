@@ -49,8 +49,8 @@ export function CancelNominationButton({
 
   return (
     <>
-      <Button color="red" variant="outline" loading={transition.isPending} onClick={open}>
-        Cancel
+      <Button size="sm" color="red" variant="outline" loading={transition.isPending} onClick={open}>
+        Cancel Nomination
       </Button>
 
       <Modal

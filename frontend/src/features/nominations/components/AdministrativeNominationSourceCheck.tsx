@@ -55,7 +55,7 @@ export function AdministrativeNominationSourceCheck({
   return (
     <>
       <Button size="xs" variant="default" disabled={disabled} onClick={() => setOpened(true)}>
-        Revisar datos
+        Review Data
       </Button>
       <Modal
         opened={opened}

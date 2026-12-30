@@ -7,6 +7,7 @@ import {
   type ServiceRequestStatus,
 } from '@portlog/schemas';
 import { formatDateTime } from '../../../lib/format/datetime';
+import styles from './ServiceRequestTable.module.css';
 
 const STATUS_COLORS: Record<ServiceRequestStatus, string> = {
   DRAFT: 'gray',
@@ -39,8 +40,8 @@ export function ServiceRequestTable({ items, isLoading, onRowClick }: Props) {
   }
 
   return (
-    <Table.ScrollContainer minWidth={1100}>
-      <Table verticalSpacing="sm" highlightOnHover>
+    <div className={styles.scroller} role="region" aria-label="Service requests" tabIndex={0}>
+      <Table className={styles.table} verticalSpacing="sm" highlightOnHover>
         <Table.Thead>
           <Table.Tr>
             <Table.Th>Control No.</Table.Th>
@@ -67,37 +68,43 @@ export function ServiceRequestTable({ items, isLoading, onRowClick }: Props) {
               onClick={() => onRowClick(item.id)}
               style={{ cursor: 'pointer' }}
             >
-              <Table.Td>
-                <Text size="sm" fw={600}>
-                  {item.controlNumber}
-                </Text>
+              <Table.Td className={styles.control}>{item.controlNumber}</Table.Td>
+              <Table.Td data-label="Type">{SERVICE_REQUEST_TYPE_LABELS[item.type].en}</Table.Td>
+              <Table.Td data-label="Vessel" fw={700}>
+                {item.vesselName ?? 'Administration'}
               </Table.Td>
-              <Table.Td>
-                <Text size="sm">{SERVICE_REQUEST_TYPE_LABELS[item.type].en}</Text>
+              <Table.Td data-label="Service" className={styles.service}>
+                {item.serviceLabel}
               </Table.Td>
-              <Table.Td>{item.vesselName ?? 'Administration'}</Table.Td>
-              <Table.Td>
-                <Text size="sm" lineClamp={2}>
-                  {item.serviceLabel}
-                </Text>
+              <Table.Td data-label="Provider" className={styles.provider}>
+                {item.supplierName ?? '—'}
               </Table.Td>
-              <Table.Td>{item.supplierName ?? '—'}</Table.Td>
-              <Table.Td>{item.location ? SERVICE_LOCATION_LABELS[item.location].en : '—'}</Table.Td>
-              <Table.Td>{formatDateTime(item.scheduledAt)}</Table.Td>
-              <Table.Td>{item.physicalVoucherNo ?? '—'}</Table.Td>
-              <Table.Td ta="right">
+              <Table.Td data-label="Location">
+                {item.location ? SERVICE_LOCATION_LABELS[item.location].en : '—'}
+              </Table.Td>
+              <Table.Td data-label="Scheduled" className={styles.scheduled}>
+                {formatDateTime(item.scheduledAt)}
+              </Table.Td>
+              <Table.Td data-label="Voucher">{item.physicalVoucherNo ?? '—'}</Table.Td>
+              <Table.Td data-label="Cost" className={styles.cost}>
                 {item.actualCost == null ? '—' : `${item.actualCost.toFixed(2)} ${item.currency}`}
               </Table.Td>
-              <Table.Td>
-                <Badge color={STATUS_COLORS[item.status]} variant="light">
+              <Table.Td className={styles.status}>
+                <Badge
+                  className="status-label"
+                  color={STATUS_COLORS[item.status]}
+                  variant="light"
+                  maw="none"
+                  fw={700}
+                >
                   {SERVICE_REQUEST_STATUS_LABELS[item.status].en}
                 </Badge>
               </Table.Td>
-              <Table.Td>{item.requestedBy}</Table.Td>
+              <Table.Td data-label="Requested by">{item.requestedBy}</Table.Td>
             </Table.Tr>
           ))}
         </Table.Tbody>
       </Table>
-    </Table.ScrollContainer>
+    </div>
   );
 }

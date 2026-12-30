@@ -41,18 +41,20 @@ describe('December NI follow-ups', () => {
           });
           cy.contains('button', /^Cargo Update$/).should('not.exist');
         });
-      cy.get('button[aria-controls="nomination-details-content"]').should(
+      cy.contains('[role="tab"]', 'Nomination Details').should(
         'have.attr',
-        'aria-expanded',
-        'false',
+        'aria-selected',
+        'true',
       );
-      cy.get('[role="toolbar"]').then(($toolbar) => {
-        cy.get('button[aria-controls="nomination-details-content"]').then(($details) => {
-          expect($toolbar[0]!.getBoundingClientRect().top).to.be.greaterThan(
-            $details[0]!.getBoundingClientRect().bottom,
+      cy.get('[role="toolbar"][aria-label="Nomination actions"]').then(($toolbar) => {
+        cy.get('[role="tablist"][aria-label="Nomination sections"]').then(($tabs) => {
+          expect($toolbar[0]!.getBoundingClientRect().bottom).to.be.at.most(
+            $tabs[0]!.getBoundingClientRect().top,
           );
         });
       });
+      cy.contains('[role="tab"]', 'Messages').click().should('have.attr', 'aria-selected', 'true');
+      cy.contains('[role="tab"]', 'Nomination Details').click();
       cy.contains('button', /^Operational Update$/).click();
       cy.get('input[placeholder="Select current operation"]').click();
       cy.contains('[role="option"]', 'Alongside, in operations — Cargo Update').click();
@@ -94,7 +96,7 @@ describe('December NI follow-ups', () => {
             cy.get(`[name="${name}"]`).should('have.value', value),
           );
           cy.get('[name="operationalSpecialRequirements"]').clear().type('OPS SPECIAL CHANGED');
-          cy.contains('button', /^Accept$/).click();
+          cy.get('button[title="Accept / Save"]').click();
           cy.contains('Record saved successfully.').should('be.visible');
           cy.request({ url: `${api}/master-data/clients/${clientId}`, headers })
             .its('body')

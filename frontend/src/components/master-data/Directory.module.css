@@ -1,0 +1,248 @@
+.directoryPage {
+  height: calc(100dvh - var(--app-shell-header-height));
+  padding: 16px clamp(14px, 2.5vw, 40px) 22px;
+  max-width: 1640px;
+  margin: auto;
+}
+
+.directoryForm {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 16px;
+}
+
+.categoryBar,
+.toolbar,
+.recordTitle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.categoryBar,
+.toolbar {
+  flex-wrap: wrap;
+}
+
+.categoryBar h2:global(.mantine-Title) {
+  font-size: 22px;
+  margin-bottom: 0;
+}
+
+.categoryBar :global(.mantine-Select-root) {
+  width: 188px;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: min(29%, 290px) minmax(0, 1fr);
+  gap: 16px;
+  min-height: 0;
+}
+
+.sidebar,
+.details {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 2px 5px #18334e06;
+}
+
+.sidebar {
+  overflow-y: auto;
+}
+
+.search,
+.portFilters {
+  display: grid;
+  flex-shrink: 0;
+  gap: 8px;
+  padding: 12px;
+  background: #f7f9fc;
+  border-bottom: 1px solid var(--line);
+}
+
+.searchLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.sidebar .record {
+  display: block;
+  width: 100%;
+  padding: 11px 14px;
+  border-bottom: 1px solid #eef2f6;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.record small {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+.record:hover {
+  background: #f7f9fc;
+}
+
+.record[aria-current] {
+  background: #e7f1ff;
+  color: var(--ocean);
+  box-shadow: inset 3px 0 var(--ocean);
+}
+
+.record:focus-visible {
+  outline: 2px solid var(--ocean);
+  outline-offset: -2px;
+}
+
+.toolbar {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding: 14px 18px;
+}
+
+.recordTitle {
+  flex: 1 1 160px;
+  gap: 4px;
+}
+
+.recordTitle h3 {
+  overflow-wrap: anywhere;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.actions {
+  margin-inline-start: auto;
+}
+
+.actions :global(.mantine-Button-root) {
+  height: 34px;
+  padding-inline: 12px;
+  font-size: 13px;
+}
+
+.detailScroll {
+  min-height: 0;
+}
+
+.detailScroll :global(.mantine-ScrollArea-viewport) > div {
+  max-width: 100%;
+}
+
+@media (max-width: 760px) {
+  .directoryPage {
+    padding: 10px;
+  }
+
+  .directoryForm,
+  .categoryBar,
+  .toolbar,
+  .split {
+    gap: 8px;
+  }
+
+  .categoryBar h2:global(.mantine-Title) {
+    font-size: 18px;
+  }
+
+  .categoryBar :global(.mantine-Select-root) {
+    flex: 1 1 150px;
+    min-width: 0;
+  }
+
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(162px, 32%) minmax(0, 1fr);
+  }
+
+  .search {
+    grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr));
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+
+  .portFilters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 4px 10px;
+    padding: 8px 10px;
+  }
+
+  .portFilters > :global(.mantine-Group-root) {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .searchLabel {
+    grid-column: 1 / -1;
+  }
+
+  .toolbar {
+    padding: 10px;
+  }
+
+  .actions :global(.mantine-Button-root) {
+    padding-inline: 8px;
+  }
+
+  .details :global(.mantine-Grid-col) {
+    flex-basis: 100%;
+    max-width: 100%;
+  }
+}
+
+@media (max-height: 620px) and (max-width: 760px) {
+  .directoryPage {
+    min-height: 620px;
+  }
+}
+
+@media print {
+  :global(body):has(.directoryPage) :global(.topbar),
+  .categoryBar,
+  .sidebar,
+  .details button,
+  .toolbar .actions,
+  .detailScroll :global(.mantine-ScrollArea-scrollbar) {
+    display: none !important;
+  }
+
+  :global(body):has(.directoryPage) :global(.mantine-AppShell-main),
+  .directoryPage,
+  .directoryForm,
+  .split,
+  .details,
+  .detailScroll,
+  .detailScroll :global(.mantine-ScrollArea-viewport) {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    box-shadow: none;
+    border: 0;
+  }
+}

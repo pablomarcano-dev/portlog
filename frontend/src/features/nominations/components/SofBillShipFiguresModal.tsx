@@ -1,15 +1,7 @@
+import { SofDialog, SofDataTable } from './SofDialog';
+import styles from './SofDialog.module.css';
 import { useState, useEffect } from 'react';
-import {
-  Modal,
-  Stack,
-  Button,
-  Group,
-  TextInput,
-  Table,
-  Box,
-  Text,
-  ActionIcon,
-} from '@mantine/core';
+import { Stack, Button, Group, TextInput, Table, Box, Text, ActionIcon } from '@mantine/core';
 import { SofBlFiguresDataSchema, SofShipFiguresDataSchema } from '@portlog/schemas';
 import type { SofTimesheetResponse } from '@portlog/schemas';
 import type { z } from 'zod';
@@ -263,40 +255,32 @@ export function SofBillShipFiguresModal({
   }
 
   return (
-    <Modal
-      opened={opened}
-      onClose={onClose}
-      title="Bill Figure / Ship Figure"
-      size="70vw"
-      styles={{ content: { resize: 'both', overflow: 'auto', width: '100%', minWidth: 400 } }}
-    >
+    <SofDialog opened={opened} onClose={onClose} title="Bill Figure / Ship Figure">
       <Stack gap="md">
-        <Box>
+        <Box className={styles.sheet}>
           <Box
-            bg="blue.6"
-            px="sm"
-            py="xs"
+            className={styles.toolbar}
             style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
           >
-            <Text c="white" fw={600} size="sm">
+            <Text fw={600} size="sm">
               B/L Figures
             </Text>
             <Group gap="xs">
               <ActionIcon
                 size="xs"
-                variant="white"
+                variant="light"
                 color="blue"
                 title="Add column"
                 onClick={addColumn}
               >
                 +
               </ActionIcon>
-              <Button size="xs" variant="white" color="blue" onClick={clearBlRows}>
+              <Button size="xs" variant="light" color="blue" onClick={clearBlRows}>
                 Clear
               </Button>
             </Group>
           </Box>
-          <Table withTableBorder withColumnBorders style={{ tableLayout: 'fixed' }}>
+          <SofDataTable>
             <Table.Thead>
               <Table.Tr>
                 <ResizableTh
@@ -361,24 +345,22 @@ export function SofBillShipFiguresModal({
                 </Table.Tr>
               ))}
             </Table.Tbody>
-          </Table>
+          </SofDataTable>
         </Box>
 
-        <Box>
+        <Box className={styles.sheet}>
           <Box
-            bg="blue.6"
-            px="sm"
-            py="xs"
+            className={styles.toolbar}
             style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
           >
-            <Text c="white" fw={600} size="sm">
+            <Text fw={600} size="sm">
               Ship Figures
             </Text>
-            <Button size="xs" variant="white" color="blue" onClick={clearShipRows}>
+            <Button size="xs" variant="light" color="blue" onClick={clearShipRows}>
               Clear
             </Button>
           </Box>
-          <Table withTableBorder withColumnBorders style={{ tableLayout: 'fixed' }}>
+          <SofDataTable>
             <Table.Thead>
               <Table.Tr>
                 <ResizableTh
@@ -417,10 +399,10 @@ export function SofBillShipFiguresModal({
                 </Table.Tr>
               ))}
             </Table.Tbody>
-          </Table>
+          </SofDataTable>
         </Box>
 
-        <Group justify="flex-end">
+        <Group className={styles.footer} justify="flex-end">
           <Button variant="default" onClick={onClose} disabled={isSaving}>
             Close
           </Button>
@@ -429,6 +411,6 @@ export function SofBillShipFiguresModal({
           </Button>
         </Group>
       </Stack>
-    </Modal>
+    </SofDialog>
   );
 }

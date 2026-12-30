@@ -1,5 +1,6 @@
+import classes from './CallDetail.module.css';
 import { useState, useEffect } from 'react';
-import { Stack, Group, Text, Button, Divider } from '@mantine/core';
+import { Text, Button } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import type { NominationParcelRead, SubDocType } from '@portlog/schemas';
 import { EmailComposeDrawer } from './EmailComposeDrawer';
@@ -128,15 +129,18 @@ export function EmailActionsPanel({
 
   return (
     <>
-      <Stack gap="xs">
-        <Text fw={700} size="sm">
-          Actions
-        </Text>
-        <Divider />
-
-        <Group gap="xs" wrap="wrap" role="toolbar" aria-label="Nomination actions">
-          {ACTIONS.map((action) => (
+      <div className={classes.bar}>
+        <span className={classes.barLabel}>
+          Actions <span>· Operational flow</span>
+        </span>
+        <div className={classes.actions} role="toolbar" aria-label="Nomination actions">
+          {ACTIONS.map((action, index) => (
             <Button
+              className={classes.action}
+              data-sof={action.type === 'SOF' || undefined}
+              leftSection={
+                <span aria-hidden="true" className={classes.step} data-step={index + 1} />
+              }
               key={action.type}
               variant="light"
               size="xs"
@@ -151,8 +155,8 @@ export function EmailActionsPanel({
               )}
             </Button>
           ))}
-        </Group>
-      </Stack>
+        </div>
+      </div>
 
       <OperationalUpdateModal
         opened={operationalUpdateOpen}

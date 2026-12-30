@@ -1,6 +1,7 @@
+import { SofDialog, SofDataTable } from './SofDialog';
+import styles from './SofDialog.module.css';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Modal,
   Table,
   TextInput,
   Select,
@@ -176,32 +177,27 @@ export function SofLettersRemarksModal({
   };
 
   return (
-    <Modal
-      opened={opened}
-      onClose={onClose}
-      title="Letters of protest / Remarks"
-      size="70vw"
-      styles={{ content: { resize: 'both', overflow: 'auto', width: '100%', minWidth: 400 } }}
-    >
+    <SofDialog opened={opened} onClose={onClose} title="Letters of protest / Remarks">
       <Stack gap="md">
         {/* Letters section */}
-        <Box>
-          <Box bg="blue.6" px="sm" py="xs">
+        <Box className={styles.sheet}>
+          <Box className={styles.toolbar}>
             <Group justify="space-between">
-              <Text fw={600} size="sm" c="white">
+              <Text fw={600} size="sm">
                 Letters
               </Text>
               <Group gap="xs">
                 <Button
                   size="xs"
-                  variant="white"
+                  variant="light"
                   onClick={() => setLetters((p) => [...p, EMPTY_LETTER()])}
                 >
                   Insert
                 </Button>
                 <Button
                   size="xs"
-                  variant="white"
+                  variant="subtle"
+                  color="red"
                   onClick={() => setLetters((p) => p.slice(0, -1))}
                   disabled={letters.length === 0}
                 >
@@ -210,7 +206,7 @@ export function SofLettersRemarksModal({
               </Group>
             </Group>
           </Box>
-          <Table withTableBorder withColumnBorders style={{ tableLayout: 'fixed' }}>
+          <SofDataTable>
             <Table.Thead>
               <Table.Tr>
                 <ResizableTh
@@ -284,27 +280,28 @@ export function SofLettersRemarksModal({
                 </Table.Tr>
               ))}
             </Table.Tbody>
-          </Table>
+          </SofDataTable>
         </Box>
 
         {/* Remarks section */}
-        <Box>
-          <Box bg="blue.6" px="sm" py="xs">
+        <Box className={styles.sheet}>
+          <Box className={styles.toolbar}>
             <Group justify="space-between">
-              <Text fw={600} size="sm" c="white">
+              <Text fw={600} size="sm">
                 Remarks
               </Text>
               <Group gap="xs">
                 <Button
                   size="xs"
-                  variant="white"
+                  variant="light"
                   onClick={() => setRemarks((p) => [...p, EMPTY_REMARK()])}
                 >
                   Insert
                 </Button>
                 <Button
                   size="xs"
-                  variant="white"
+                  variant="subtle"
+                  color="red"
                   onClick={() => setRemarks((p) => p.slice(0, -1))}
                   disabled={remarks.length === 0}
                 >
@@ -313,7 +310,7 @@ export function SofLettersRemarksModal({
               </Group>
             </Group>
           </Box>
-          <Table withTableBorder withColumnBorders style={{ tableLayout: 'fixed' }}>
+          <SofDataTable>
             <Table.Thead>
               <Table.Tr>
                 <ResizableTh
@@ -457,129 +454,128 @@ export function SofLettersRemarksModal({
                 </Table.Tr>
               ))}
             </Table.Tbody>
-          </Table>
-
-          <Paper withBorder p="md" mt="md" bg="gray.0">
-            <Group justify="space-between" align="flex-end" mb="md">
-              <div>
-                <Text fw={700}>Operational Time Calculation</Text>
-                <Checkbox
-                  label="Include calculated time summary in final SOF"
-                  checked={includeOperationalSummary}
-                  onChange={(event) => setIncludeOperationalSummary(event.currentTarget.checked)}
-                />
-                <Text size="xs" c="dimmed">
-                  Calculated from Times Sheet activities and classified remarks.
-                </Text>
-              </div>
-              <Group grow w={360}>
-                <TextInput
-                  label="Cargo quantity"
-                  description={
-                    cargoInputs.cargoSource === 'SHIP_FIGURES'
-                      ? "From Ship's Loaded Figures (BBLS)"
-                      : 'Manual fallback'
-                  }
-                  value={cargoInputs.cargoQuantity}
-                  onChange={(e) => setCargoQuantity(e.currentTarget.value)}
-                  placeholder="e.g. 100,000"
-                  readOnly={cargoInputs.cargoSource === 'SHIP_FIGURES'}
-                />
-                <TextInput
-                  label="OBQ"
-                  description={
-                    cargoInputs.obqSource === 'BL_FIGURES'
-                      ? 'From B/L Original on Board'
-                      : 'Manual fallback'
-                  }
-                  value={cargoInputs.obq}
-                  onChange={(e) => setObq(e.currentTarget.value)}
-                  placeholder="e.g. 1,000"
-                  readOnly={cargoInputs.obqSource === 'BL_FIGURES'}
-                />
-              </Group>
-            </Group>
-            <SimpleGrid cols={{ base: 1, md: 2 }} spacing="xs">
-              {[
-                [
-                  'Turnaround',
-                  formatSofDuration(summary.turnaroundMs),
-                  summary.turnaroundFrom,
-                  summary.turnaroundTo,
-                ],
-                [
-                  'Laytime',
-                  formatSofDuration(summary.laytimeMs),
-                  summary.laytimeFrom,
-                  summary.laytimeTo,
-                ],
-                [
-                  'Gross operation',
-                  formatSofDuration(summary.grossOperationMs),
-                  summary.operationFrom,
-                  summary.operationTo,
-                ],
-                ['Delay before', formatSofDuration(summary.delaysBeforeMs), null, null],
-                ['Delay during', formatSofDuration(summary.delaysDuringMs), null, null],
-                ['Delay after', formatSofDuration(summary.delaysAfterMs), null, null],
-                [
-                  'Net operation',
-                  formatSofDuration(summary.netOperationMs),
-                  summary.operationFrom,
-                  summary.operationTo,
-                ],
-                [
-                  'Average rate',
-                  summary.averageRate == null
-                    ? 'Pending data'
-                    : `${summary.averageRate.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Barrels/hour`,
-                  null,
-                  null,
-                ],
-              ].map(([label, value, from, to]) => (
-                <Box
-                  key={label}
-                  bg="white"
-                  p="sm"
-                  style={{ border: '1px solid var(--mantine-color-gray-3)', borderRadius: 4 }}
-                >
-                  <Text size="xs" c="dimmed">
-                    {label}
-                  </Text>
-                  <Text fw={700} size="sm">
-                    {value}
-                  </Text>
-                  {from != null || to != null ? (
-                    <Group gap="md" mt={4}>
-                      <Text size="xs">
-                        <Text span c="dimmed">
-                          From:{' '}
-                        </Text>
-                        {formatSofCalculationStamp(from as number | null)}
-                      </Text>
-                      <Text size="xs">
-                        <Text span c="dimmed">
-                          To:{' '}
-                        </Text>
-                        {formatSofCalculationStamp(to as number | null)}
-                      </Text>
-                    </Group>
-                  ) : null}
-                </Box>
-              ))}
-            </SimpleGrid>
-          </Paper>
+          </SofDataTable>
         </Box>
+        <Paper withBorder p="md">
+          <Group justify="space-between" align="flex-end" mb="md">
+            <div>
+              <Text fw={700}>Operational Time Calculation</Text>
+              <Checkbox
+                label="Include calculated time summary in final SOF"
+                checked={includeOperationalSummary}
+                onChange={(event) => setIncludeOperationalSummary(event.currentTarget.checked)}
+              />
+              <Text size="xs" c="dimmed">
+                Calculated from timesheet activities and classified remarks.
+              </Text>
+            </div>
+            <Group grow w="min(100%, 360px)">
+              <TextInput
+                label="Cargo quantity"
+                description={
+                  cargoInputs.cargoSource === 'SHIP_FIGURES'
+                    ? "From Ship's Loaded Figures (BBLS)"
+                    : 'Manual fallback'
+                }
+                value={cargoInputs.cargoQuantity}
+                onChange={(e) => setCargoQuantity(e.currentTarget.value)}
+                placeholder="e.g. 100,000"
+                readOnly={cargoInputs.cargoSource === 'SHIP_FIGURES'}
+              />
+              <TextInput
+                label="OBQ"
+                description={
+                  cargoInputs.obqSource === 'BL_FIGURES'
+                    ? 'From B/L Original on Board'
+                    : 'Manual fallback'
+                }
+                value={cargoInputs.obq}
+                onChange={(e) => setObq(e.currentTarget.value)}
+                placeholder="e.g. 1,000"
+                readOnly={cargoInputs.obqSource === 'BL_FIGURES'}
+              />
+            </Group>
+          </Group>
+          <SimpleGrid cols={{ base: 1, md: 2 }} spacing="xs">
+            {[
+              [
+                'Turnaround',
+                formatSofDuration(summary.turnaroundMs),
+                summary.turnaroundFrom,
+                summary.turnaroundTo,
+              ],
+              [
+                'Laytime',
+                formatSofDuration(summary.laytimeMs),
+                summary.laytimeFrom,
+                summary.laytimeTo,
+              ],
+              [
+                'Gross operation',
+                formatSofDuration(summary.grossOperationMs),
+                summary.operationFrom,
+                summary.operationTo,
+              ],
+              ['Delay before', formatSofDuration(summary.delaysBeforeMs), null, null],
+              ['Delay during', formatSofDuration(summary.delaysDuringMs), null, null],
+              ['Delay after', formatSofDuration(summary.delaysAfterMs), null, null],
+              [
+                'Net operation',
+                formatSofDuration(summary.netOperationMs),
+                summary.operationFrom,
+                summary.operationTo,
+              ],
+              [
+                'Average rate',
+                summary.averageRate == null
+                  ? 'Pending data'
+                  : `${summary.averageRate.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Barrels/hour`,
+                null,
+                null,
+              ],
+            ].map(([label, value, from, to]) => (
+              <Box
+                key={label}
+                bg="white"
+                p="sm"
+                style={{ border: '1px solid var(--mantine-color-gray-3)', borderRadius: 4 }}
+              >
+                <Text size="xs" c="dimmed">
+                  {label}
+                </Text>
+                <Text fw={700} size="sm">
+                  {value}
+                </Text>
+                {from != null || to != null ? (
+                  <Group gap="md" mt={4}>
+                    <Text size="xs">
+                      <Text span c="dimmed">
+                        From:{' '}
+                      </Text>
+                      {formatSofCalculationStamp(from as number | null)}
+                    </Text>
+                    <Text size="xs">
+                      <Text span c="dimmed">
+                        To:{' '}
+                      </Text>
+                      {formatSofCalculationStamp(to as number | null)}
+                    </Text>
+                  </Group>
+                ) : null}
+              </Box>
+            ))}
+          </SimpleGrid>
+        </Paper>
 
-        <Group justify="flex-end">
+        <Group className={styles.footer} justify="flex-end">
           <Button variant="default" onClick={onClose} disabled={isSaving}>
             Close
           </Button>
-          <Button variant="default" onClick={handleSave} loading={isSaving}>
+          <Button onClick={handleSave} loading={isSaving}>
             Save
           </Button>
         </Group>
       </Stack>
-    </Modal>
+    </SofDialog>
   );
 }

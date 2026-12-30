@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import { CargoEstimatesSchema } from '@portlog/schemas';
+import { Icon } from '../../../components/Brand';
+import { SofDialog } from './SofDialog';
+import styles from './SofDialog.module.css';
 import { CargoEstimatesFields } from './CargoEstimatesFields';
 import {
   Modal,
@@ -13,9 +16,8 @@ import {
   Select,
   ActionIcon,
   Box,
-  Divider,
   Switch,
-  SimpleGrid,
+  UnstyledButton,
 } from '@mantine/core';
 import { DatePickerInput } from '@mantine/dates';
 import { notifications } from '@mantine/notifications';
@@ -27,6 +29,7 @@ import { EntityPicker } from '../../../components/master-data/EntityPicker';
 import { TimeInput24 } from '../../../components/inputs/TimeInput24';
 import { useColumnResize } from '../../../components/table/useColumnResize';
 import { ResizableTh } from '../../../components/table/ResizableTh';
+import { useNomination } from '../hooks/useNomination';
 import { useNominationSof, useNominationSofSave } from '../hooks/useNominationSof';
 import { useActivityCatalog } from '../../../lib/api/master-data/activities';
 import type { SofTimesheetResponse } from '@portlog/schemas';
@@ -200,6 +203,7 @@ function ActivityCell({
   return (
     <Stack gap={4}>
       <Select
+        aria-label={`Activity ${index + 1}`}
         value={value}
         onChange={(val) => {
           idField.onChange(val);
@@ -268,6 +272,8 @@ export function SofTimesheetModal({
   opened,
   onClose,
 }: SofTimesheetModalProps) {
+  const { data: nomination } = useNomination(nominationId);
+  const reference = nomination?.administrativeSnOt?.trim() || nomination?.snOt;
   const { data: sofData, isLoading } = useNominationSof(nominationId);
   const saveMutation = useNominationSofSave(nominationId);
 
@@ -290,11 +296,11 @@ export function SofTimesheetModal({
 
   type ColKey = 'date' | 'time' | 'activity' | 'comment' | 'actions';
   const INITIAL_WIDTHS: Record<ColKey, number> = {
-    date: 130,
+    date: 144,
     time: 80,
     activity: 200,
     comment: 250,
-    actions: 40,
+    actions: 48,
   };
   const { colWidths, startResize } = useColumnResize<ColKey>(INITIAL_WIDTHS);
 
@@ -336,6 +342,8 @@ export function SofTimesheetModal({
 
   // Dirty check for close confirmation
   const [confirmClose, { open: openConfirm, close: closeConfirm }] = useDisclosure(false);
+
+  const [confirmClear, { open: openClear, close: cancelClear }] = useDisclosure(false);
 
   // Sub-modal open states
   const [bunkersDraftParcelOpen, { open: openBunkersDraftParcel, close: closeBunkersDraftParcel }] =
@@ -439,12 +447,6 @@ export function SofTimesheetModal({
     });
   }
 
-  function handleDelete() {
-    if (fields.length > 0) {
-      remove(fields.length - 1);
-    }
-  }
-
   function onSubmit(vals: SofFormValues) {
     const entries = vals.entries
       .map((e, i) => {
@@ -484,136 +486,138 @@ export function SofTimesheetModal({
 
   return (
     <>
-      <Modal
+      <SofDialog
         opened={opened}
         onClose={handleClose}
-        title="Statement of Facts"
+        title={
+          <>
+            Statement of Facts
+            {nomination && (
+              <span className={styles.reference}>
+                {[nomination.shipParticular.name, reference].filter(Boolean).join(' · ')}
+              </span>
+            )}
+          </>
+        }
         closeOnClickOutside={false}
-        size="min(1100px, calc(100vw - 32px))"
-        styles={{
-          content: {
-            resize: 'both',
-            overflow: 'auto',
-            width: '100%',
-            minWidth: 'min(400px, calc(100vw - 32px))',
-            maxWidth: 'calc(100vw - 32px)',
-          },
-        }}
       >
         {isLoading ? (
-          <Text c="dimmed" size="sm">
+          <Text c="dimmed" size="sm" pb="md">
             Loading...
           </Text>
         ) : (
           <form onSubmit={handleSubmit(onSubmit)}>
             <Stack gap="md">
-              <Controller
-                name="cargoEstimates"
-                control={control}
-                render={({ field }) => (
-                  <CargoEstimatesFields value={field.value} onChange={field.onChange} />
-                )}
-              />
-              {/* General Info section */}
-              <Text fw={600} size="sm">
-                General Info
-              </Text>
+              <Stack gap="sm" className={styles.panel}>
+                <Controller
+                  name="cargoEstimates"
+                  control={control}
+                  render={({ field }) => (
+                    <CargoEstimatesFields value={field.value} onChange={field.onChange} />
+                  )}
+                />
 
-              <Grid gutter="sm" align="flex-start">
-                <Grid.Col span={{ base: 12, sm: 4 }}>
-                  <Controller
-                    name="lastPortId"
-                    control={control}
-                    render={({ field }) => (
-                      <EntityPicker
-                        endpoint="/master-data/ports"
-                        label="Last Port"
-                        value={field.value}
-                        onChange={field.onChange}
-                        searchValue={lastPortSearch}
-                        onSearchChange={setLastPortSearch}
-                        selectedOption={toOption(sofData?.lastPort)}
-                      />
-                    )}
-                  />
-                </Grid.Col>
-                <Grid.Col span={{ base: 12, sm: 4 }}>
-                  <Controller
-                    name="nextPortId"
-                    control={control}
-                    render={({ field }) => (
-                      <EntityPicker
-                        endpoint="/master-data/ports"
-                        label="Next Port"
-                        value={field.value}
-                        onChange={field.onChange}
-                        searchValue={nextPortSearch}
-                        onSearchChange={setNextPortSearch}
-                        selectedOption={toOption(sofData?.nextPort)}
-                      />
-                    )}
-                  />
-                </Grid.Col>
-                <Grid.Col span={{ base: 12, sm: 4 }}>
-                  <Controller
-                    name="pierId"
-                    control={control}
-                    render={({ field }) => (
-                      <EntityPicker
-                        endpoint={
-                          opPortId ? `/master-data/ports/${opPortId}/piers` : '/master-data/ports'
-                        }
-                        label="Berth"
-                        value={field.value}
-                        onChange={field.onChange}
-                        searchValue={pierSearch}
-                        onSearchChange={setPierSearch}
-                        placeholder={opPortId ? 'Search piers...' : 'No op. port set'}
-                        disabled={!opPortId}
-                        selectedOption={toOption(sofData?.pier)}
-                      />
-                    )}
-                  />
-                </Grid.Col>
-                <Grid.Col span={{ base: 12, sm: 6 }}>
-                  <TextInput label="Captain" {...register('captain')} />
-                </Grid.Col>
-                <Grid.Col span={{ base: 12, sm: 6 }}>
-                  <TextInput label="Mobile on Board" {...register('mobileOnBoard')} />
-                </Grid.Col>
-              </Grid>
-              <Text size="xs" c="dimmed" mt={-8}>
-                Captain is the SOF display name. Set the captain’s email contact on the nomination.
-              </Text>
+                <Grid gutter="sm" align="flex-start">
+                  <Grid.Col span={{ base: 12, sm: 4 }}>
+                    <Controller
+                      name="lastPortId"
+                      control={control}
+                      render={({ field }) => (
+                        <EntityPicker
+                          endpoint="/master-data/ports"
+                          label="Last Port"
+                          value={field.value}
+                          onChange={field.onChange}
+                          searchValue={lastPortSearch}
+                          onSearchChange={setLastPortSearch}
+                          selectedOption={toOption(sofData?.lastPort)}
+                        />
+                      )}
+                    />
+                  </Grid.Col>
+                  <Grid.Col span={{ base: 12, sm: 4 }}>
+                    <Controller
+                      name="nextPortId"
+                      control={control}
+                      render={({ field }) => (
+                        <EntityPicker
+                          endpoint="/master-data/ports"
+                          label="Next Port"
+                          value={field.value}
+                          onChange={field.onChange}
+                          searchValue={nextPortSearch}
+                          onSearchChange={setNextPortSearch}
+                          selectedOption={toOption(sofData?.nextPort)}
+                        />
+                      )}
+                    />
+                  </Grid.Col>
+                  <Grid.Col span={{ base: 12, sm: 4 }}>
+                    <Controller
+                      name="pierId"
+                      control={control}
+                      render={({ field }) => (
+                        <EntityPicker
+                          endpoint={
+                            opPortId ? `/master-data/ports/${opPortId}/piers` : '/master-data/ports'
+                          }
+                          label="Berth"
+                          value={field.value}
+                          onChange={field.onChange}
+                          searchValue={pierSearch}
+                          onSearchChange={setPierSearch}
+                          placeholder={opPortId ? 'Search piers...' : 'No op. port set'}
+                          disabled={!opPortId}
+                          selectedOption={toOption(sofData?.pier)}
+                        />
+                      )}
+                    />
+                  </Grid.Col>
+                  <Grid.Col span={{ base: 12, sm: 6 }}>
+                    <TextInput label="Captain" {...register('captain')} />
+                  </Grid.Col>
+                  <Grid.Col span={{ base: 12, sm: 6 }}>
+                    <TextInput label="Mobile on Board" {...register('mobileOnBoard')} />
+                  </Grid.Col>
+                </Grid>
+                <Text size="xs" c="dimmed">
+                  Captain is the SOF display name. Set the captain’s email contact on the
+                  nomination.
+                </Text>
+              </Stack>
 
-              {/* Times Sheet section */}
-              <Box>
-                <Box bg="blue.6" px="sm" py="xs" mb={0}>
-                  <Group justify="space-between">
-                    <Text fw={600} size="sm" c="white">
-                      Times Sheet
-                    </Text>
-                    <Group gap="xs">
-                      <Button
-                        size="xs"
-                        variant="white"
-                        color="red"
-                        onClick={handleDelete}
-                        disabled={fields.length === 0}
-                      >
-                        Delete
-                      </Button>
-                    </Group>
+              <Box className={`${styles.sheet} ${styles.timesheet}`}>
+                <Group justify="space-between" className={styles.toolbar} gap="xs">
+                  <Group gap={9}>
+                    <h3 className={styles.sheetTitle}>Times Sheet</h3>
+                    <span className={styles.count} aria-live="polite">
+                      {fields.length} {fields.length === 1 ? 'event' : 'events'}
+                    </span>
                   </Group>
-                </Box>
-
-                <Table.ScrollContainer minWidth={700}>
-                  <Table
-                    withTableBorder
-                    withColumnBorders
-                    style={{ tableLayout: 'fixed' }}
-                    styles={{ td: { verticalAlign: 'top' } }}
-                  >
+                  <Group gap={7}>
+                    <Button
+                      type="button"
+                      size="xs"
+                      className={styles.add}
+                      leftSection={<Icon name="plus" size={15} />}
+                      onClick={handleInsert}
+                      disabled={saveMutation.isPending}
+                    >
+                      Add row
+                    </Button>
+                    <Button
+                      type="button"
+                      size="xs"
+                      className={styles.clear}
+                      onClick={openClear}
+                      disabled={!fields.length || saveMutation.isPending}
+                    >
+                      Clear all
+                    </Button>
+                  </Group>
+                </Group>
+                <div className={styles.scroller}>
+                  <Table style={{ tableLayout: 'fixed' }} styles={{ td: { verticalAlign: 'top' } }}>
                     <Table.Thead>
                       <Table.Tr>
                         <ResizableTh
@@ -651,19 +655,21 @@ export function SofTimesheetModal({
                         <Table.Tr>
                           <Table.Td colSpan={5}>
                             <Text c="dimmed" size="xs" ta="center" py="xs">
-                              No entries. Use the Insert button below to add a row.
+                              No entries yet. Select Add row to record an activity.
                             </Text>
                           </Table.Td>
                         </Table.Tr>
                       )}
                       {fields.map((field, index) => (
                         <Table.Tr key={field.id}>
-                          <Table.Td style={{ width: colWidths.date }}>
+                          <Table.Td data-label="Date" style={{ width: colWidths.date }}>
                             <Controller
                               name={`entries.${index}.date`}
                               control={control}
                               render={({ field: f }) => (
                                 <DatePickerInput
+                                  ref={f.ref}
+                                  aria-label={`Date ${index + 1}`}
                                   value={f.value}
                                   onChange={(val) => {
                                     f.onChange(val);
@@ -678,12 +684,13 @@ export function SofTimesheetModal({
                               )}
                             />
                           </Table.Td>
-                          <Table.Td style={{ width: colWidths.time }}>
+                          <Table.Td data-label="Time" style={{ width: colWidths.time }}>
                             <Controller
                               name={`entries.${index}.time`}
                               control={control}
                               render={({ field: f }) => (
                                 <TimeInput24
+                                  aria-label={`Time ${index + 1}`}
                                   value={f.value}
                                   onChange={(val) => {
                                     f.onChange(val);
@@ -695,19 +702,20 @@ export function SofTimesheetModal({
                               )}
                             />
                           </Table.Td>
-                          <Table.Td style={{ width: colWidths.activity }}>
+                          <Table.Td data-label="Activity" style={{ width: colWidths.activity }}>
                             <ActivityCell
                               control={control}
                               index={index}
                               catalog={activityCatalog}
                             />
                           </Table.Td>
-                          <Table.Td style={{ width: colWidths.comment }}>
+                          <Table.Td data-label="Comment" style={{ width: colWidths.comment }}>
                             <Controller
                               name={`entries.${index}.comment`}
                               control={control}
                               render={({ field: f }) => (
                                 <TextInput
+                                  aria-label={`Comment ${index + 1}`}
                                   value={f.value}
                                   onChange={(e) => f.onChange(e.currentTarget.value)}
                                   onBlur={f.onBlur}
@@ -720,32 +728,27 @@ export function SofTimesheetModal({
                           </Table.Td>
                           <Table.Td style={{ width: colWidths.actions }}>
                             <ActionIcon
-                              size="xs"
+                              type="button"
+                              size="md"
+                              aria-label={`Remove row ${index + 1}`}
                               color="red"
                               variant="subtle"
                               onClick={() => remove(index)}
                               title="Remove row"
                             >
-                              &times;
+                              <Icon name="trash" size={15} />
                             </ActionIcon>
                           </Table.Td>
                         </Table.Tr>
                       ))}
                     </Table.Tbody>
                   </Table>
-                </Table.ScrollContainer>
-                <Group justify="flex-end" mt="xs">
-                  <Button size="xs" variant="light" onClick={handleInsert}>
-                    Insert
-                  </Button>
-                </Group>
+                </div>
               </Box>
 
-              <Box>
-                <Text fw={600} size="sm" mb="xs">
-                  Supporting sections
-                </Text>
-                <SimpleGrid cols={{ base: 1, xs: 2, md: 4 }} spacing="sm">
+              <Stack className={styles.panel} gap="sm">
+                <h3 className={styles.heading}>Supporting sections</h3>
+                <div className={styles.sectionLinks}>
                   {(
                     [
                       {
@@ -770,70 +773,66 @@ export function SofTimesheetModal({
                       },
                     ] as const
                   ).map((section) => (
-                    <Box
-                      key={section.name}
-                      p="sm"
-                      style={{
-                        border: '1px solid var(--mantine-color-default-border)',
-                        borderRadius: 'var(--mantine-radius-sm)',
-                      }}
-                    >
-                      <Stack gap="sm">
-                        <Button
-                          type="button"
-                          size="xs"
-                          variant="default"
-                          fullWidth
-                          onClick={section.open}
-                          disabled={saveMutation.isPending}
-                        >
-                          {section.label}
-                        </Button>
-                        <Controller
-                          name={section.name}
-                          control={control}
-                          render={({ field }) => (
-                            <Switch
-                              size="sm"
-                              label="Include in SOF"
-                              aria-label={`${section.label}: include in SOF`}
-                              checked={field.value}
-                              disabled={saveMutation.isPending}
-                              onChange={(event) => field.onChange(event.currentTarget.checked)}
-                            />
-                          )}
-                        />
-                      </Stack>
+                    <Box key={section.name} className={styles.link}>
+                      <UnstyledButton
+                        type="button"
+                        className={styles.open}
+                        onClick={section.open}
+                        disabled={saveMutation.isPending}
+                      >
+                        {section.label}
+                        <Icon name="right" size={16} />
+                      </UnstyledButton>
+                      <Controller
+                        name={section.name}
+                        control={control}
+                        render={({ field }) => (
+                          <Switch
+                            size="sm"
+                            label="Include in SOF"
+                            aria-label={`${section.label}: include in SOF`}
+                            checked={field.value}
+                            disabled={saveMutation.isPending}
+                            onChange={(event) => field.onChange(event.currentTarget.checked)}
+                          />
+                        )}
+                      />
                     </Box>
                   ))}
-                </SimpleGrid>
-                <Text size="xs" c="dimmed" mt="xs">
+                </div>
+                <Text size="xs" c="dimmed">
                   Section switches apply to both SOF versions. Interim reports keep the call open.
                   Current edits are saved before preparing either message.
                 </Text>
-              </Box>
+              </Stack>
 
-              <Divider />
-              <Group justify="flex-end" gap="xs" wrap="wrap" aria-label="SOF actions">
+              <Group
+                className={styles.footer}
+                justify="flex-end"
+                gap="xs"
+                wrap="wrap"
+                aria-label="SOF actions"
+              >
                 {pedrId && (
                   <>
                     <Button
                       type="button"
                       size="sm"
-                      variant="light"
+                      color="#0e263d"
                       onClick={() => void prepareSofEmail('SOF_INTERIM')}
                       disabled={saveMutation.isPending}
                     >
-                      Send interim SOF
+                      Send Interim SOF
                     </Button>
                     <Button
                       type="button"
                       size="sm"
                       variant="light"
+                      className={styles.final}
                       onClick={() => void prepareSofEmail('SOF')}
                       disabled={saveMutation.isPending}
                     >
-                      Send final SOF
+                      Send Final SOF
                     </Button>
                   </>
                 )}
@@ -847,12 +846,42 @@ export function SofTimesheetModal({
                   Close
                 </Button>
                 <Button size="sm" type="submit" loading={saveMutation.isPending}>
-                  Save
+                  Save Draft
                 </Button>
               </Group>
             </Stack>
           </form>
         )}
+      </SofDialog>
+
+      <Modal
+        opened={confirmClear}
+        onClose={cancelClear}
+        title="Clear all timesheet rows?"
+        size="sm"
+        centered
+      >
+        <Stack gap="md">
+          <Text size="sm">
+            This removes the rows from your current draft. The change is saved when you save or
+            prepare a message.
+          </Text>
+          <Group justify="flex-end">
+            <Button variant="default" onClick={cancelClear} data-autofocus>
+              Cancel
+            </Button>
+            <Button
+              color="red"
+              disabled={saveMutation.isPending}
+              onClick={() => {
+                remove();
+                cancelClear();
+              }}
+            >
+              Clear all
+            </Button>
+          </Group>
+        </Stack>
       </Modal>
 
       {/* Confirm close when dirty */}

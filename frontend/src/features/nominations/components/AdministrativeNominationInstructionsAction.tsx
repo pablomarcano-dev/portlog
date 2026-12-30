@@ -1,6 +1,7 @@
+import classes from './CallDetail.module.css';
 import { NominationInstructionsPreviewButton } from './NominationInstructionsPreviewButton';
 import { useState } from 'react';
-import { Button, Group, Modal, Stack, Text, Tooltip } from '@mantine/core';
+import { Button, Modal, Stack, Text, Tooltip } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useIsMutating, useMutation } from '@tanstack/react-query';
 import { nominationsApi } from '../api';
@@ -48,7 +49,7 @@ export function AdministrativeNominationInstructionsAction({
   });
 
   return (
-    <Stack gap="xs">
+    <Stack gap="xs" className={classes.administrative}>
       <Tooltip
         label="Uses this nomination, client instructions and billing recipients."
         events={{ hover: true, focus: true, touch: true }}
@@ -56,13 +57,13 @@ export function AdministrativeNominationInstructionsAction({
         w={240}
       >
         <Text component="span" tabIndex={0} fw={600} size="sm">
-          Nomination Instructions Administrativo
+          NI Administrativo
         </Text>
       </Tooltip>
-      <Text size="xs" c="dimmed">
+      <Text size="xs" c="dimmed" className={classes.code}>
         SNCA-RG-AGN-002
       </Text>
-      <Group gap="xs">
+      <div className={classes.documentActions}>
         <NominationInstructionsPreviewButton
           nominationId={nominationId}
           kind="administrative"
@@ -75,16 +76,16 @@ export function AdministrativeNominationInstructionsAction({
           disabled={settingsPending || billingPending > 0}
           onClick={() => download.mutate()}
         >
-          Descargar documento Word
+          Word (.docx)
         </Button>
         <Button size="xs" variant="default" onClick={() => setBillingOpen(true)}>
-          {disabled ? 'Ver destinatarios de facturación' : 'Destinatarios de facturación'}
+          {disabled ? 'View Billing Recipients' : 'Billing Recipients'}
         </Button>
         <AdministrativeNominationSourceCheck
           nominationId={nominationId}
           disabled={settingsPending || billingPending > 0}
         />
-      </Group>
+      </div>
       <Modal
         opened={billingOpen}
         onClose={() => setBillingOpen(false)}

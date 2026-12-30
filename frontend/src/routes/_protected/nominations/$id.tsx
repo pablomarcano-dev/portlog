@@ -2,23 +2,13 @@ import { hasManagementAccess } from '@portlog/schemas';
 import { useCurrentUser } from '../../../lib/auth/queries';
 import { AgentNominationEditor } from '../../../features/nominations/components/AgentNominationEditor';
 import { createFileRoute } from '@tanstack/react-router';
-import {
-  Alert,
-  Badge,
-  Box,
-  Button,
-  Collapse,
-  Container,
-  Divider,
-  Group,
-  Loader,
-  Stack,
-  Title,
-  UnstyledButton,
-} from '@mantine/core';
+import { Alert, Box, Button, Container, Group, Loader, Tabs, Title } from '@mantine/core';
+import { NominationStatusBadge } from '../../../features/nominations/components/NominationStatusBadge';
+import { useNominationMessages } from '../../../features/nominations/api/useNominationMessages';
+import { useNominationClients } from '../../../features/nominations/hooks/useNominationClients';
+import classes from '../../../features/nominations/components/CallDetail.module.css';
 import { useState } from 'react';
 import { NominationForm } from '../../../features/nominations/components/NominationForm';
-import { NominationSectionHeader } from '../../../features/nominations/components/NominationSectionHeader';
 import { CancelNominationButton } from '../../../features/nominations/components/CancelNominationButton';
 import { StatusHistoryTimeline } from '../../../features/nominations/components/StatusHistoryTimeline';
 import { MessagesPanel } from '../../../features/nominations/components/MessagesPanel';
@@ -29,19 +19,27 @@ import { NominationInstructionsAction } from '../../../features/nominations/comp
 import { useNomination } from '../../../features/nominations/hooks/useNomination';
 import { useUpdateNomination } from '../../../features/nominations/hooks/useUpdateNomination';
 import { usePedrByNomination } from '../../../features/nominations/api/usePedrByNomination';
-import type { NominationCreateInput, NominationStatus, NominationParcel } from '@portlog/schemas';
+import type { NominationCreateInput, NominationParcel } from '@portlog/schemas';
 
 export const Route = createFileRoute('/_protected/nominations/$id')({
   component: NominationDetailPage,
 });
 
-const STATUS_COLORS: Record<NominationStatus, string> = {
-  NOMINATED: 'blue',
-  IN_PORT: 'teal',
-  BERTHED: 'cyan',
-  FULL_AWAY: 'green',
-  CANCELLED: 'red',
-};
+const dateFormat = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+});
+
+function ClientTab({ id }: { id: string }) {
+  const { data } = useNominationClients(id);
+  return <Tabs.Tab value="clients">Clients &amp; Routing{data && ` (${data.length})`}</Tabs.Tab>;
+}
+
+function MessagesTab({ id }: { id: string }) {
+  const { data } = useNominationMessages(id);
+  return <Tabs.Tab value="messages">Messages{data && ` (${data.items.length})`}</Tabs.Tab>;
+}
 
 function NominationDetailPage() {
   const { id } = Route.useParams();
@@ -56,12 +54,7 @@ function NominationDetail({ id }: { id: string }) {
   const { data: nomination, isLoading, isError, error } = useNomination(id);
   const updateNomination = useUpdateNomination(id);
   const { data: pedr } = usePedrByNomination(id);
-  const [rightOpen, setRightOpen] = useState(() => window.innerWidth >= 900);
-  const [formOpen, setFormOpen] = useState(false);
-  const [clientsOpen, setClientsOpen] = useState(false);
-  const [messagesOpen, setMessagesOpen] = useState(false);
-  const [branchDocsOpen, setBranchDocsOpen] = useState(false);
-  const [historyOpen, setHistoryOpen] = useState(false);
+  const [tab, setTab] = useState<string | null>('details');
 
   if (isLoading) {
     return (
@@ -134,300 +127,208 @@ function NominationDetail({ id }: { id: string }) {
     updateNomination.mutate(vals);
   };
 
+  const activeTab =
+    (tab === 'clients' && !canManage) || (tab === 'documents' && !nomination.branchId)
+      ? 'details'
+      : tab;
+  const layDays = [nomination.layDaysFirst, nomination.layDaysLast]
+    .map((date) => date && dateFormat.format(date))
+    .filter(Boolean)
+    .join(' – ');
+  const particulars = [
+    ['SDWT', defaultValues.sdwt],
+    ['GRT', defaultValues.grt],
+    ['LOA', defaultValues.loa],
+  ]
+    .flatMap(([name, value]) =>
+      typeof value === 'number'
+        ? [`${name} ${value.toLocaleString('en-US')}${name === 'LOA' ? ' m' : ''}`]
+        : [],
+    )
+    .join(' · ');
+
   return (
-    <Box
-      style={{
-        display: 'flex',
-        height: 'calc(100dvh - var(--app-shell-header-height))',
-        overflow: 'hidden',
-      }}
-    >
-      {/* Main content */}
-      <Box style={{ flex: 1, overflowY: 'auto' }}>
-        <Container size="xl" py="lg">
-          <Stack gap="md">
-            {/* Header */}
-            <Group justify="space-between" align="flex-start">
-              <Stack gap="xs" style={{ flex: 1, minWidth: 0 }}>
-                <Title order={3} style={{ overflowWrap: 'anywhere' }}>
-                  {nomination.shipParticular.name}
-                </Title>
-                <Group gap="xs">
-                  <Badge
-                    size="lg"
-                    radius="sm"
-                    variant="outline"
-                    color={nomination.kind === 'OT' ? 'grape' : 'blue'}
-                    style={{ maxWidth: '100%', height: 'auto', paddingBlock: 4 }}
-                    styles={{ label: { whiteSpace: 'normal', overflowWrap: 'anywhere' } }}
-                  >
-                    {businessReference}
-                  </Badge>
-                  <Badge color={STATUS_COLORS[nomination.status]}>{nomination.status}</Badge>
-                </Group>
-              </Stack>
-              <Group gap="xs" style={{ flexShrink: 0 }}>
-                <CancelNominationButton
-                  nominationId={nomination.id}
-                  currentStatus={nomination.status}
-                />
-              </Group>
-            </Group>
-
-            <Divider />
-
-            {updateNomination.isError && (
-              <Alert color="red" title="Error saving nomination">
-                {updateNomination.error instanceof Error
-                  ? updateNomination.error.message
-                  : 'An unexpected error occurred.'}
-              </Alert>
-            )}
-
-            {/* Nomination form — collapsible */}
-            <Stack gap={0}>
-              <NominationSectionHeader
-                label="Nomination Details"
-                expanded={formOpen}
-                controls="nomination-details-content"
-                onToggle={() => setFormOpen((o) => !o)}
-              />
-              <Collapse id="nomination-details-content" in={formOpen}>
-                <Box pt="xs">
-                  {!canManage && !isReadOnly && (
-                    <AgentNominationEditor
-                      nomination={nomination}
-                      onSubmit={(values) => updateNomination.mutate(values)}
-                      isSubmitting={updateNomination.isPending}
-                    />
-                  )}
-                  <Box component={canManage ? 'div' : 'details'}>
-                    <summary hidden={canManage}>View voyage details</summary>
-                    <div inert={!canManage || undefined}>
-                      <NominationForm
-                        nominationId={id}
-                        mode="edit"
-                        defaultValues={defaultValues}
-                        onSubmit={handleUpdate}
-                        isSubmitting={updateNomination.isPending}
-                        isReadOnly={isReadOnly || !canManage}
-                        correlative={nomination.correlative}
-                        businessReference={nomination.businessReference}
-                        masterContactOption={
-                          nomination.masterContact
-                            ? {
-                                value: nomination.masterContact.id,
-                                label: nomination.masterContact.name,
-                              }
-                            : null
-                        }
-                        routingOptions={{
-                          firstMessageGroupId: nomination.firstMessageGroup
-                            ? {
-                                value: nomination.firstMessageGroup.id,
-                                label: nomination.firstMessageGroup.name,
-                              }
-                            : null,
-                          secondMessageGroupId: nomination.secondMessageGroup
-                            ? {
-                                value: nomination.secondMessageGroup.id,
-                                label: nomination.secondMessageGroup.name,
-                              }
-                            : null,
-                          thirdMessageGroupId: nomination.thirdMessageGroup
-                            ? {
-                                value: nomination.thirdMessageGroup.id,
-                                label: nomination.thirdMessageGroup.name,
-                              }
-                            : null,
-                          alwaysCopyGroupId: nomination.alwaysCopyGroup
-                            ? {
-                                value: nomination.alwaysCopyGroup.id,
-                                label: nomination.alwaysCopyGroup.name,
-                              }
-                            : null,
-                        }}
-                        chartererOption={
-                          nomination.charterer
-                            ? { value: nomination.charterer.id, label: nomination.charterer.name }
-                            : null
-                        }
-                        opPortOption={
-                          nomination.opPort
-                            ? { value: nomination.opPort.id, label: nomination.opPort.name }
-                            : null
-                        }
-                        pierOption={
-                          nomination.pier
-                            ? { value: nomination.pier.id, label: nomination.pier.name }
-                            : null
-                        }
-                        lastPortOption={
-                          nomination.lastPort
-                            ? { value: nomination.lastPort.id, label: nomination.lastPort.name }
-                            : null
-                        }
-                        nextPortOption={
-                          nomination.nextPort
-                            ? { value: nomination.nextPort.id, label: nomination.nextPort.name }
-                            : null
-                        }
-                      />
-                    </div>
-                  </Box>
-                </Box>
-              </Collapse>
-            </Stack>
-
-            <Divider />
-
-            {pedr && (
-              <EmailActionsPanel
+    <div className={classes.page}>
+      <header className={classes.header}>
+        <Group justify="space-between" gap="sm">
+          <Group gap="sm" className={classes.identity}>
+            <Title order={1}>{nomination.shipParticular.name}</Title>
+            <span className={classes.reference}>{businessReference}</span>
+            <NominationStatusBadge status={nomination.status} />
+          </Group>
+          {canManage && !isReadOnly && (
+            <Group gap="xs" className={classes.controls}>
+              <CancelNominationButton
                 nominationId={nomination.id}
-                opPortId={nomination.opPortId}
-                pedrId={pedr.id}
-                vesselName={nomination.shipParticular.name}
-                parcels={nomination.parcels as NominationParcel[]}
+                currentStatus={nomination.status}
               />
-            )}
-
-            {/* Client list section — collapsible */}
-            {canManage && (
-              <Stack gap={0}>
-                <NominationSectionHeader
-                  label="Clients"
-                  expanded={clientsOpen}
-                  controls="nomination-clients-content"
-                  onToggle={() => setClientsOpen((o) => !o)}
-                />
-                <Collapse id="nomination-clients-content" in={clientsOpen}>
-                  <Box pt="xs">
-                    <ClientsSection nominationId={id} />
-                  </Box>
-                </Collapse>
-              </Stack>
-            )}
-
-            <Divider />
-
-            {/* Branch Documents section — collapsible */}
-            {nomination.branchId && (
-              <Stack gap={0}>
-                <NominationSectionHeader
-                  label="Branch Documents"
-                  expanded={branchDocsOpen}
-                  controls="nomination-branch-documents-content"
-                  onToggle={() => setBranchDocsOpen((o) => !o)}
-                />
-                <Collapse id="nomination-branch-documents-content" in={branchDocsOpen}>
-                  <Box pt="xs">
-                    <BranchDocumentsPanel nomination={nomination} />
-                  </Box>
-                </Collapse>
-              </Stack>
-            )}
-
-            <Divider />
-
-            {/* Messages section — collapsible */}
-            <Stack gap={0} id="messages-section">
-              <NominationSectionHeader
-                label="Messages"
-                expanded={messagesOpen}
-                controls="nomination-messages-content"
-                onToggle={() => setMessagesOpen((o) => !o)}
-              />
-              <Collapse id="nomination-messages-content" in={messagesOpen}>
-                <Box pt="xs">
-                  <MessagesPanel nominationId={id} />
-                </Box>
-              </Collapse>
-            </Stack>
-          </Stack>
-        </Container>
-      </Box>
-
-      {/* Right rail: Save button + hub actions + status history + email actions */}
-      <Box
-        className={rightOpen ? 'actions-open' : 'actions-closed'}
-        style={{
-          width: rightOpen ? 280 : 42,
-          background: 'white',
-          borderLeft: '1px solid var(--mantine-color-gray-3)',
-          flexShrink: 0,
-          display: 'flex',
-          flexDirection: 'column',
-          transition: 'width 150ms ease',
-        }}
-      >
-        {/* Toggle + Save button row — always visible */}
-        <Box
-          style={{
-            padding: '8px',
-            borderBottom: '1px solid var(--mantine-color-gray-3)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            flexShrink: 0,
-          }}
-        >
-          <UnstyledButton
-            aria-label="Nomination actions"
-            aria-expanded={rightOpen}
-            onClick={() => setRightOpen((o) => !o)}
-            style={{
-              fontSize: 12,
-              color: 'var(--mantine-color-dimmed)',
-              flexShrink: 0,
-            }}
-          >
-            {rightOpen ? '▶' : '◀'}
-          </UnstyledButton>
-          {!isReadOnly && canManage && (
-            <Button
-              size="xs"
-              form="nomination-form"
-              type="submit"
-              loading={updateNomination.isPending}
-              style={{ flex: 1, display: rightOpen ? undefined : 'none' }}
-            >
-              Save Changes
-            </Button>
+              <Button
+                form="nomination-form"
+                type="submit"
+                loading={updateNomination.isPending}
+                leftSection={<span aria-hidden="true">✓</span>}
+                onClick={() => setTab('details')}
+              >
+                Save Changes
+              </Button>
+            </Group>
           )}
-        </Box>
+        </Group>
+        <div className={classes.summary}>
+          <span>
+            Op. Port: <strong>{nomination.opPort?.name || '—'}</strong>
+          </span>
+          <span>
+            Lay Days: <strong>{layDays || '—'}</strong>
+          </span>
+          <span>
+            Particulars: <strong>{particulars || '—'}</strong>
+          </span>
+          <span>
+            Master: <strong>{nomination.master || '—'}</strong>
+          </span>
+        </div>
+      </header>
 
-        {/* Scrollable right rail content */}
-        {rightOpen && (
-          <Box style={{ overflowY: 'auto', flex: 1, padding: 'var(--mantine-spacing-md)' }}>
-            {/* Status History — collapsible */}
-            {canManage && (
-              <Stack gap={0} mb="md">
-                <NominationSectionHeader
-                  label="Status History"
-                  expanded={historyOpen}
-                  controls="nomination-status-history-content"
-                  onToggle={() => setHistoryOpen((o) => !o)}
-                  compact
-                />
-                <Collapse id="nomination-status-history-content" in={historyOpen}>
-                  <Box pt="xs">
-                    <StatusHistoryTimeline history={nomination.statusHistory} />
-                  </Box>
-                </Collapse>
-              </Stack>
+      {pedr && (
+        <EmailActionsPanel
+          nominationId={nomination.id}
+          opPortId={nomination.opPortId}
+          pedrId={pedr.id}
+          vesselName={nomination.shipParticular.name}
+          parcels={nomination.parcels as NominationParcel[]}
+        />
+      )}
+
+      {updateNomination.isError && (
+        <Alert color="red" title="Error saving nomination" mb="md">
+          {updateNomination.error instanceof Error
+            ? updateNomination.error.message
+            : 'An unexpected error occurred.'}
+        </Alert>
+      )}
+      <div className={classes.layout}>
+        <Tabs value={activeTab} onChange={setTab} keepMounted className={classes.tabs}>
+          <Tabs.List aria-label="Nomination sections" className={classes.tabList}>
+            <Tabs.Tab value="details">Nomination Details</Tabs.Tab>
+            {canManage && <ClientTab id={id} />}
+            {nomination.branchId && <Tabs.Tab value="documents">Branch Documents</Tabs.Tab>}
+            <MessagesTab id={id} />
+          </Tabs.List>
+          <Tabs.Panel value="details" className={classes.details}>
+            {!canManage && !isReadOnly && (
+              <AgentNominationEditor
+                nomination={nomination}
+                onSubmit={(values) => updateNomination.mutate(values)}
+                isSubmitting={updateNomination.isPending}
+              />
             )}
-
-            <Divider my="sm" />
-            <NominationInstructionsAction
-              nominationId={nomination.id}
-              reference={nomination.administrativeSnOt ?? nomination.snOt}
-              nominationSavePending={updateNomination.isPending}
-              client={nomination.client ?? nomination.charterer}
-              disabled={isReadOnly}
-            />
-          </Box>
-        )}
-      </Box>
-    </Box>
+            <Box component={canManage ? 'div' : 'details'}>
+              <summary hidden={canManage}>View voyage details</summary>
+              <div inert={!canManage || undefined}>
+                <NominationForm
+                  nominationId={id}
+                  mode="edit"
+                  defaultValues={defaultValues}
+                  onSubmit={handleUpdate}
+                  isSubmitting={updateNomination.isPending}
+                  isReadOnly={isReadOnly || !canManage}
+                  correlative={nomination.correlative}
+                  businessReference={nomination.businessReference}
+                  masterContactOption={
+                    nomination.masterContact
+                      ? {
+                          value: nomination.masterContact.id,
+                          label: nomination.masterContact.name,
+                        }
+                      : null
+                  }
+                  routingOptions={{
+                    firstMessageGroupId: nomination.firstMessageGroup
+                      ? {
+                          value: nomination.firstMessageGroup.id,
+                          label: nomination.firstMessageGroup.name,
+                        }
+                      : null,
+                    secondMessageGroupId: nomination.secondMessageGroup
+                      ? {
+                          value: nomination.secondMessageGroup.id,
+                          label: nomination.secondMessageGroup.name,
+                        }
+                      : null,
+                    thirdMessageGroupId: nomination.thirdMessageGroup
+                      ? {
+                          value: nomination.thirdMessageGroup.id,
+                          label: nomination.thirdMessageGroup.name,
+                        }
+                      : null,
+                    alwaysCopyGroupId: nomination.alwaysCopyGroup
+                      ? {
+                          value: nomination.alwaysCopyGroup.id,
+                          label: nomination.alwaysCopyGroup.name,
+                        }
+                      : null,
+                  }}
+                  chartererOption={
+                    nomination.charterer
+                      ? { value: nomination.charterer.id, label: nomination.charterer.name }
+                      : null
+                  }
+                  opPortOption={
+                    nomination.opPort
+                      ? { value: nomination.opPort.id, label: nomination.opPort.name }
+                      : null
+                  }
+                  pierOption={
+                    nomination.pier
+                      ? { value: nomination.pier.id, label: nomination.pier.name }
+                      : null
+                  }
+                  lastPortOption={
+                    nomination.lastPort
+                      ? { value: nomination.lastPort.id, label: nomination.lastPort.name }
+                      : null
+                  }
+                  nextPortOption={
+                    nomination.nextPort
+                      ? { value: nomination.nextPort.id, label: nomination.nextPort.name }
+                      : null
+                  }
+                />
+              </div>
+            </Box>
+          </Tabs.Panel>
+          {canManage && (
+            <Tabs.Panel value="clients" className={classes.card}>
+              <ClientsSection nominationId={id} />
+            </Tabs.Panel>
+          )}
+          {nomination.branchId && (
+            <Tabs.Panel value="documents" className={classes.card}>
+              <BranchDocumentsPanel nomination={nomination} />
+            </Tabs.Panel>
+          )}
+          <Tabs.Panel value="messages" className={classes.card}>
+            <MessagesPanel nominationId={id} />
+          </Tabs.Panel>
+        </Tabs>
+        <aside className={classes.side} aria-label="Nomination history and instructions">
+          {canManage && (
+            <section className={classes.card}>
+              <h2>Status History</h2>
+              <p className={classes.code}>Audit trail</p>
+              <StatusHistoryTimeline history={nomination.statusHistory} />
+            </section>
+          )}
+          <NominationInstructionsAction
+            nominationId={nomination.id}
+            reference={nomination.administrativeSnOt ?? nomination.snOt}
+            nominationSavePending={updateNomination.isPending}
+            client={nomination.client ?? nomination.charterer}
+            disabled={isReadOnly}
+          />
+        </aside>
+      </div>
+    </div>
   );
 }

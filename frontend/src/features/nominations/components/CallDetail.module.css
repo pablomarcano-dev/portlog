@@ -1,0 +1,320 @@
+.page {
+  --panel-shadow: 0 1px 3px #1129400d, 0 1px 2px #11294008;
+  max-width: 1640px;
+  margin: auto;
+  padding: 24px clamp(16px, 3vw, 48px) 40px;
+}
+
+.header,
+.card,
+.administrative,
+.operational,
+.details :global(#nomination-form) fieldset {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  box-shadow: var(--panel-shadow);
+}
+
+.header {
+  padding: 16px 20px;
+  margin-bottom: 14px;
+}
+.identity {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.identity h1 {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.reference {
+  font: 700 12.5px/1.5 var(--mantine-font-family-monospace);
+  color: var(--ocean);
+  border: 1px solid #bfd6f8;
+  background: #eaf2fd;
+  padding: 3px 10px;
+  border-radius: 7px;
+}
+.controls button {
+  font-size: 13px;
+  padding-inline: 14px;
+}
+.controls button[data-variant='outline'] {
+  color: #b91c1c;
+  border-color: #f5bcbc;
+}
+.summary {
+  display: flex;
+  gap: 5px 18px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #e9eef4;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.summary strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+.bar {
+  background: white;
+  border: 1px solid #bfd6f8;
+  border-left: 4px solid #4adbc5;
+  border-radius: 10px;
+  padding: 10px 16px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  position: sticky;
+  top: var(--app-shell-header-height);
+  z-index: 20;
+  box-shadow: var(--panel-shadow);
+}
+.barLabel {
+  color: #0e263d;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.actions {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+}
+.actions .action {
+  --button-section-margin: 6px;
+  background: #eaf2fd;
+  color: var(--ocean);
+  border: 1px solid #bfd6f8;
+  font-size: 12.5px;
+  padding-inline: 11px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 8px;
+}
+.actions .action:hover {
+  background: #d6e7fc;
+}
+.actions .action[data-sof] {
+  color: white;
+  background: #0e263d;
+  border-color: #0e263d;
+}
+.actions .action[data-sof]:hover {
+  background: var(--ocean);
+}
+.step {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 17px;
+  height: 17px;
+  background: #165cc122;
+  font-size: 10px;
+  font-weight: 800;
+}
+.step::before {
+  content: attr(data-step);
+}
+.action[data-sof] .step {
+  color: #4adbc5;
+  background: #4adbc538;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 18px;
+  align-items: start;
+}
+.tabs,
+.side,
+.details {
+  min-width: 0;
+}
+.tabs .tabList {
+  flex-wrap: nowrap;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.tabs .tabList::before {
+  display: none;
+}
+.tabList [role='tab'] {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 11px 14px;
+  margin: 0;
+  border-bottom-color: transparent;
+}
+.tabList [role='tab'][aria-selected='true'] {
+  color: var(--ocean);
+  border-bottom-color: currentColor;
+}
+.details :global(#nomination-form) fieldset {
+  padding: 16px 18px;
+  margin: 0 0 4px;
+}
+.details :global(#nomination-form) legend {
+  float: left;
+  width: 100%;
+  font-size: 13.5px;
+  padding: 0 0 9px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #eaf0f5;
+}
+.details :global(#nomination-form) legend + * {
+  clear: both;
+}
+.details :global(.mantine-InputWrapper-label) {
+  font-size: 12px;
+}
+.details :global(.mantine-Grid-col),
+.details :global(.mantine-Group-root) > div {
+  min-width: 0;
+}
+.details summary {
+  cursor: pointer;
+  margin: 12px 0;
+  font-weight: 600;
+  color: var(--ocean);
+}
+.page :is(input, select, button, textarea) {
+  scroll-margin-top: calc(var(--app-shell-header-height) + 120px);
+}
+.card,
+.administrative,
+.operational {
+  padding: 15px 16px;
+}
+.tabs .card {
+  overflow-x: auto;
+}
+.side {
+  display: grid;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.side h2 {
+  font-size: 14px;
+  font-weight: 700;
+}
+.side .code {
+  color: var(--muted);
+  font: 11px/1.5 var(--mantine-font-family-monospace);
+}
+.side h2 + .code {
+  margin: 2px 0 12px;
+}
+.administrative {
+  border-top: 3px solid #d97706;
+}
+.operational {
+  border-top: 3px solid var(--ocean);
+}
+.documentActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.documentActions button:nth-of-type(n + 3) {
+  grid-column: 1/-1;
+}
+.documentActions button {
+  min-height: 32px;
+}
+@media (max-width: 1340px) {
+  .barLabel span {
+    display: none;
+  }
+}
+@media (max-width: 1150px) {
+  .bar {
+    align-items: flex-start;
+  }
+  .barLabel {
+    line-height: 34px;
+  }
+}
+@media (max-width: 1060px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .side {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+    align-items: start;
+  }
+}
+@media (max-width: 760px), (max-height: 530px) {
+  .page {
+    padding: 12px 12px 28px;
+  }
+  .header {
+    padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+  .identity h1 {
+    font-size: 20px;
+  }
+  .controls button {
+    font-size: 12px;
+    padding-inline: 10px;
+  }
+  .summary {
+    gap: 3px 12px;
+    font-size: 12px;
+  }
+  .bar {
+    gap: 9px;
+    align-items: center;
+    padding: 6px 8px;
+    margin-bottom: 8px;
+  }
+  .actions {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-block: 4px;
+    scrollbar-width: thin;
+    scroll-snap-type: x proximity;
+  }
+  .actions .action {
+    scroll-snap-align: start;
+  }
+  .tabList [role='tab'] {
+    padding-inline: 9px;
+  }
+  .card,
+  .administrative,
+  .operational,
+  .details :global(#nomination-form) fieldset {
+    padding: 12px;
+  }
+}
+@media (max-width: 540px) {
+  .details :global(#nomination-form) :global(.mantine-Group-root) {
+    flex-wrap: wrap;
+  }
+  .details :global(#nomination-form) :global(.mantine-Group-root) > div:first-child {
+    flex-basis: 60%;
+  }
+  .details :global(.mantine-Group-root) > :global(.mantine-InputWrapper-root) {
+    flex-basis: 100%;
+    max-width: 100%;
+  }
+}

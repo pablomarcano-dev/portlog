@@ -763,6 +763,7 @@ export function NominationForm({
                     control={control}
                     render={({ field, fieldState }) => (
                       <DatePickerInput
+                        valueFormat="DD/MM/YYYY"
                         label="Lay Days"
                         placeholder="From"
                         disabled={isReadOnly}
@@ -781,6 +782,7 @@ export function NominationForm({
                     control={control}
                     render={({ field, fieldState }) => (
                       <DatePickerInput
+                        valueFormat="DD/MM/YYYY"
                         label="to"
                         placeholder="To"
                         disabled={isReadOnly}
@@ -855,6 +857,7 @@ export function NominationForm({
                     control={control}
                     render={({ field, fieldState }) => (
                       <DatePickerInput
+                        valueFormat="DD/MM/YYYY"
                         label="Nom. Date"
                         required
                         disabled={isReadOnly}
@@ -872,6 +875,7 @@ export function NominationForm({
                     control={control}
                     render={({ field, fieldState }) => (
                       <DatePickerInput
+                        valueFormat="DD/MM/YYYY"
                         label="Nom. Reply"
                         disabled={isReadOnly}
                         value={field.value instanceof Date ? field.value : null}
@@ -1177,6 +1181,7 @@ export function NominationForm({
                     control={control}
                     render={({ field, fieldState }) => (
                       <DatePickerInput
+                        valueFormat="DD/MM/YYYY"
                         label="E.T.A."
                         disabled={isReadOnly}
                         value={field.value instanceof Date ? field.value : null}

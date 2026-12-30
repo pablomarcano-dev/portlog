@@ -1,15 +1,7 @@
+import { SofDialog, SofDataTable } from './SofDialog';
+import styles from './SofDialog.module.css';
 import { useState, useEffect } from 'react';
-import {
-  Modal,
-  Table,
-  TextInput,
-  Button,
-  Group,
-  Stack,
-  Text,
-  Box,
-  ActionIcon,
-} from '@mantine/core';
+import { Table, TextInput, Button, Group, Stack, Text, Box, ActionIcon } from '@mantine/core';
 import { DatePickerInput } from '@mantine/dates';
 import type {
   SofTimesheetResponse,
@@ -191,27 +183,25 @@ export function SofSlopBunkersReceivedModal({
   const inputStyles = { input: { fontSize: 12 } };
 
   return (
-    <Modal
+    <SofDialog
       opened={opened}
       onClose={onClose}
       title="Slop Discharged / Bunkers Received"
       closeOnClickOutside={false}
-      size="70vw"
-      styles={{ content: { resize: 'both', overflow: 'auto', width: '100%', minWidth: 400 } }}
     >
       <Stack gap="md">
-        <Stack gap={0}>
-          <Box bg="blue.6" c="white" px="sm" py="xs">
+        <Stack gap={0} className={styles.sheet}>
+          <Box className={styles.toolbar}>
             <Group justify="space-between">
               <Text fw={600} size="sm">
                 Slop Discharged
               </Text>
-              <Button size="xs" variant="white" color="blue" onClick={clearSlop}>
+              <Button size="xs" variant="light" color="blue" onClick={clearSlop}>
                 Clear
               </Button>
             </Group>
           </Box>
-          <Table withTableBorder withColumnBorders style={{ tableLayout: 'fixed' }}>
+          <SofDataTable>
             <Table.Thead>
               <Table.Tr>
                 <ResizableTh width={slopWidths.date} onResize={(e) => startSlopResize('date', e)}>
@@ -252,11 +242,11 @@ export function SofSlopBunkersReceivedModal({
                 </Table.Tr>
               ))}
             </Table.Tbody>
-          </Table>
+          </SofDataTable>
         </Stack>
 
-        <Stack gap={0}>
-          <Box bg="blue.6" c="white" px="sm" py="xs">
+        <Stack gap={0} className={styles.sheet}>
+          <Box className={styles.toolbar}>
             <Group justify="space-between">
               <Text fw={600} size="sm">
                 Bunkers Received
@@ -264,20 +254,20 @@ export function SofSlopBunkersReceivedModal({
               <Group gap="xs">
                 <ActionIcon
                   size="xs"
-                  variant="white"
+                  variant="light"
                   color="blue"
                   onClick={addGradeColumn}
                   title="Add grade column"
                 >
                   +
                 </ActionIcon>
-                <Button size="xs" variant="white" color="blue" onClick={clearBunkers}>
+                <Button size="xs" variant="light" color="blue" onClick={clearBunkers}>
                   Clear
                 </Button>
               </Group>
             </Group>
           </Box>
-          <Table withTableBorder withColumnBorders style={{ tableLayout: 'fixed' }}>
+          <SofDataTable>
             <Table.Thead>
               <Table.Tr>
                 <ResizableTh
@@ -341,10 +331,10 @@ export function SofSlopBunkersReceivedModal({
                 </Table.Tr>
               ))}
             </Table.Tbody>
-          </Table>
+          </SofDataTable>
         </Stack>
 
-        <Group justify="flex-end">
+        <Group className={styles.footer} justify="flex-end">
           <Button variant="default" onClick={onClose}>
             Close
           </Button>
@@ -353,6 +343,6 @@ export function SofSlopBunkersReceivedModal({
           </Button>
         </Group>
       </Stack>
-    </Modal>
+    </SofDialog>
   );
 }

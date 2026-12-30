@@ -3,9 +3,9 @@ import { TerminalDocumentsPanel } from '../../../features/nominations/components
 import { createFileRoute } from '@tanstack/react-router';
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import {
+  Button,
   Grid,
   Stack,
-  Paper,
   Text,
   ScrollArea,
   Loader,
@@ -28,6 +28,9 @@ import { PortCreateSchema } from '@portlog/schemas';
 import type { PortCreateInput } from '@portlog/schemas';
 import { useCurrentUser } from '../../../lib/auth/queries';
 import { ButtonBar } from '../../../components/master-data/ButtonBar';
+import { MasterDataTabs } from '../../../components/master-data/MasterDataTabs';
+import { FlashSearch } from '../../../components/master-data/FlashSearch';
+import styles from '../../../components/master-data/Directory.module.css';
 import { CommentarioField } from '../../../components/master-data/CommentarioField';
 import { EmailChipsInput } from '../../../components/master-data/EmailChipsInput';
 import { EntityPicker } from '../../../components/master-data/EntityPicker';
@@ -223,6 +226,7 @@ function PierListEditor({ portId, pendingDeletes, onMarkDelete }: PierListEditor
 function PortsScreen() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
+  const [reload, setReload] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [pendingPierDeletes, setPendingPierDeletes] = useState<string[]>([]);
   const [nameFilter, setNameFilter] = useState('');
@@ -258,18 +262,21 @@ function PortsScreen() {
     setPendingPierDeletes([]);
   }, [selectedId]);
 
-  // Load detail whenever selectedId changes
+  // Ignore stale responses when the user moves quickly between ports.
   useEffect(() => {
     if (selectedId === null) {
-      reset(undefined);
+      reset({ name: '', emails: [], terminalContacts: [] });
+      setIsLoadingDetail(false);
       setLoadError(null);
       return;
     }
+    let current = true;
     setIsLoadingDetail(true);
     setLoadError(null);
     portsApi
       .get(selectedId)
       .then((port) => {
+        if (!current) return;
         reset({
           name: port.name,
           abbreviation: port.abbreviation ?? undefined,
@@ -285,9 +292,16 @@ function PortsScreen() {
           })),
         });
       })
-      .catch(() => setLoadError('Failed to load record. Please try again.'))
-      .finally(() => setIsLoadingDetail(false));
-  }, [selectedId, reset]);
+      .catch(() => {
+        if (current) setLoadError('Failed to load record. Please try again.');
+      })
+      .finally(() => {
+        if (current) setIsLoadingDetail(false);
+      });
+    return () => {
+      current = false;
+    };
+  }, [selectedId, reset, reload]);
 
   const onSubmit = useCallback(
     async (values: PortCreateInput) => {
@@ -340,7 +354,6 @@ function PortsScreen() {
   // Navigation follows the filtered view so Prior/Next match what is on screen.
   const currentIndex =
     selectedId !== null ? visiblePorts.findIndex((n) => n.id === selectedId) : -1;
-  const canNavigate = visiblePorts.length > 1;
 
   function handleFirst() {
     const f = visiblePorts[0];
@@ -354,58 +367,29 @@ function PortsScreen() {
     if (currentIndex > 0) setSelectedId(visiblePorts[currentIndex - 1]!.id);
   }
   function handleNext() {
-    if (currentIndex >= 0 && currentIndex < visiblePorts.length - 1)
-      setSelectedId(visiblePorts[currentIndex + 1]!.id);
+    if (currentIndex < visiblePorts.length - 1) setSelectedId(visiblePorts[currentIndex + 1]!.id);
   }
   function handleNew() {
     setSelectedId(null);
-    reset(undefined);
+    reset({ name: '', emails: [], terminalContacts: [] });
   }
   function handleCancel() {
     setPendingPierDeletes([]);
-    if (selectedId !== null) {
-      setIsLoadingDetail(true);
-      portsApi
-        .get(selectedId)
-        .then((port) =>
-          reset({
-            name: port.name,
-            abbreviation: port.abbreviation ?? undefined,
-            country: port.country ?? undefined,
-            municipality: port.municipality ?? undefined,
-            branchId: port.branchId ?? undefined,
-            emails: port.emails ?? [],
-            emailGroup: port.emailGroup ?? undefined,
-            comments: port.comments ?? undefined,
-            terminalContacts: (port.terminalContacts ?? []).map((contact) => ({
-              userId: contact.userId,
-              recipientType: contact.recipientType,
-            })),
-          }),
-        )
-        .catch(() => setLoadError('Failed to reload record.'))
-        .finally(() => setIsLoadingDetail(false));
-    } else {
-      reset(undefined);
-    }
+    if (selectedId !== null) setReload((n) => n + 1);
+    else handleNew();
   }
 
   return (
-    <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate style={{ height: '100%' }}>
+    <div className={styles.directoryForm}>
+      <MasterDataTabs
+        onNew={handleNew}
+        canPrint={!!selectedId && !isLoadingDetail && !loadError}
+        isSubmitting={formState.isSubmitting}
+      />
       <FormProvider {...form}>
-        <Grid h="100%" gutter={0} styles={{ inner: { height: '100%', minHeight: 0 } }}>
-          {/* Left rail — flat port list */}
-          <Grid.Col
-            span={3}
-            style={{
-              borderRight: '1px solid var(--mantine-color-gray-3)',
-              display: 'flex',
-              flexDirection: 'column',
-              height: '100%',
-              minHeight: 0,
-            }}
-          >
-            <Stack gap="xs" p="sm" style={{ flexShrink: 0 }}>
+        <div className={styles.split}>
+          <aside className={styles.sidebar}>
+            <div className={styles.portFilters}>
               <Group justify="space-between" align="center" wrap="nowrap">
                 <Text size="xs" fw={600} tt="uppercase" c="dimmed">
                   Port List
@@ -417,13 +401,14 @@ function PortsScreen() {
                   onChange={(e) => setGrouped(e.currentTarget.checked)}
                 />
               </Group>
-              <TextInput
-                size="xs"
-                label="Port name"
-                placeholder="Filter ports…"
+              <FlashSearch
+                placeholder="Search ports..."
                 value={nameFilter}
-                onChange={(e) => setNameFilter(e.currentTarget.value)}
-                aria-label="Filter ports by name"
+                onChange={setNameFilter}
+                label="Filter ports by name"
+                onEnter={() => {
+                  if (!formState.isSubmitting) handleFirst();
+                }}
               />
               <EntityPicker
                 endpoint="/master-data/branches"
@@ -435,7 +420,7 @@ function PortsScreen() {
                 onSearchChange={setBranchFilterSearch}
               />
               <Select
-                size="xs"
+                size="sm"
                 label="Country"
                 placeholder="All countries"
                 data={countryOptions}
@@ -445,9 +430,8 @@ function PortsScreen() {
                 searchable
                 aria-label="Filter ports by country"
               />
-            </Stack>
-            <Divider />
-            <ScrollArea flex={1} p="xs">
+            </div>
+            <ScrollArea flex={1} p="xs" mih={115}>
               {isLoadingList && (
                 <Center py="xl">
                   <Loader size="sm" />
@@ -461,70 +445,82 @@ function PortsScreen() {
               <PortNavList
                 items={visiblePorts}
                 selectedId={selectedId}
-                onSelect={setSelectedId}
+                onSelect={(id) => {
+                  if (!formState.isSubmitting) setSelectedId(id);
+                }}
                 grouped={grouped}
               />
             </ScrollArea>
-          </Grid.Col>
+          </aside>
+          <form
+            onSubmit={(e) => void handleSubmit(onSubmit)(e)}
+            noValidate
+            className={styles.details}
+          >
+            <ButtonBar
+              isAdm={isAdm}
+              isSubmitting={formState.isSubmitting}
+              isDirty={formState.isDirty || pendingPierDeletes.length > 0}
+              title={
+                selectedId
+                  ? (portList.find((port) => port.id === selectedId)?.name ??
+                    form.getValues('name') ??
+                    'Port details')
+                  : 'New port'
+              }
+              currentIndex={currentIndex}
+              count={visiblePorts.length}
+              loading={isLoadingDetail || !!loadError}
+              onPrior={handlePrior}
+              onNext={handleNext}
+              onFirst={handleFirst}
+              onLast={handleLast}
+              onDelete={onDelete}
+              onCancel={handleCancel}
+              selectedId={selectedId}
+            />
 
-          {/* Right panel — detail form */}
-          <Grid.Col span={9} style={{ height: '100%', minHeight: 0 }}>
-            <Stack h="100%" gap={0}>
-              <Paper
-                px="md"
-                py="xs"
-                style={{ borderBottom: '1px solid var(--mantine-color-gray-3)' }}
-              >
-                <ButtonBar
-                  isAdm={isAdm}
-                  isSubmitting={formState.isSubmitting}
-                  isDirty={formState.isDirty}
-                  canNavigate={canNavigate}
-                  onPrior={handlePrior}
-                  onNext={handleNext}
-                  onFirst={handleFirst}
-                  onLast={handleLast}
-                  onNew={handleNew}
-                  onDelete={onDelete}
-                  onCancel={handleCancel}
-                  selectedId={selectedId}
-                />
-              </Paper>
-
-              <ScrollArea flex={1} p="md">
-                {isLoadingDetail && (
-                  <Center py="xl">
-                    <Loader size="sm" />
-                  </Center>
-                )}
-                {loadError !== null && (
-                  <Alert color="red" mb="md">
-                    {loadError}
-                  </Alert>
-                )}
-                {!isLoadingDetail && (
-                  <Stack gap="md">
-                    <PortFields form={form} />
-                    <CommentarioField />
-                    {selectedId !== null && (
-                      <>
-                        <Divider />
-                        <TerminalDocumentsPanel key={selectedId} portId={selectedId} />
-                        <PierListEditor
-                          portId={selectedId}
-                          pendingDeletes={pendingPierDeletes}
-                          onMarkDelete={(id) => setPendingPierDeletes((prev) => [...prev, id])}
-                        />
-                      </>
-                    )}
-                  </Stack>
-                )}
-              </ScrollArea>
-            </Stack>
-          </Grid.Col>
-        </Grid>
+            <ScrollArea flex={1} p="md" className={styles.detailScroll}>
+              {isLoadingDetail && (
+                <Center py="xl">
+                  <Loader size="sm" />
+                </Center>
+              )}
+              {loadError !== null && (
+                <Alert color="red" mb="md">
+                  {loadError}{' '}
+                  <Button
+                    type="button"
+                    variant="subtle"
+                    size="compact-xs"
+                    onClick={() => setReload((n) => n + 1)}
+                  >
+                    Retry
+                  </Button>
+                </Alert>
+              )}
+              {!isLoadingDetail && !loadError && (
+                <Stack gap="md">
+                  <PortFields form={form} />
+                  <CommentarioField />
+                  {selectedId !== null && (
+                    <>
+                      <Divider />
+                      <TerminalDocumentsPanel key={selectedId} portId={selectedId} />
+                      <PierListEditor
+                        portId={selectedId}
+                        pendingDeletes={pendingPierDeletes}
+                        onMarkDelete={(id) => setPendingPierDeletes((prev) => [...prev, id])}
+                      />
+                    </>
+                  )}
+                </Stack>
+              )}
+            </ScrollArea>
+          </form>
+        </div>
       </FormProvider>
-    </form>
+    </div>
   );
 }
 

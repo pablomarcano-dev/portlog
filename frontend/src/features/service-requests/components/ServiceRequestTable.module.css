@@ -1,0 +1,137 @@
+.scroller {
+  container-type: inline-size;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.scroller:focus-visible,
+.table tbody tr:focus-visible {
+  outline: 2px solid var(--ocean);
+  outline-offset: -2px;
+}
+
+.scroller .table th {
+  padding: 11px 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.scroller .table td {
+  padding: 13px 10px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.table .control,
+.table .scheduled {
+  font-family: var(--mantine-font-family-monospace);
+}
+
+.table .control {
+  font-weight: 700;
+}
+
+.table .status :global(.mantine-Badge-root) {
+  min-width: max-content;
+}
+
+.table .cost {
+  text-align: right;
+}
+
+/* Keep the request number in view when the other ten columns need to scroll. */
+@container (width > 760px) {
+  .table {
+    min-width: 1100px;
+  }
+
+  .scroller .table td[data-label='Type'],
+  .scroller .table .service,
+  .scroller .table .provider {
+    white-space: normal;
+    overflow-wrap: break-word;
+    min-width: 154px;
+    max-width: 220px;
+  }
+
+  .scroller .table .provider {
+    max-width: 240px;
+  }
+
+  .table th:first-child,
+  .table .control {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    box-shadow: 1px 0 var(--line);
+  }
+
+  .table .control {
+    background-color: white;
+  }
+
+  .table tr:hover .control {
+    background-color: var(--table-highlight-on-hover-color, #eff7ff);
+  }
+}
+
+/* The same list also appears inside a narrow vessel details panel. */
+@container (width <= 760px) {
+  .table,
+  .table tbody {
+    display: block;
+  }
+
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 16px;
+    align-items: start;
+    padding: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .scroller .table td {
+    padding: 0;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  .table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .table .control {
+    align-self: center;
+    color: var(--ocean);
+  }
+
+  .table .status {
+    grid-area: 1 / 2;
+    justify-self: end;
+  }
+
+  .table .service {
+    grid-column: 1 / -1;
+  }
+
+  .table .cost {
+    text-align: left;
+  }
+}
